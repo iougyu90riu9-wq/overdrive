@@ -4,7 +4,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  castRay, nearestBlock, clearRadius, BEAM_LENGTH, BEAM_REACH, POOL_REACH,
+  castRay, nearestBlock, clearRadius, visibilityFan,
+  BEAM_LENGTH, BEAM_REACH, POOL_REACH,
 } from '../src/data/lightShadows.js';
 
 const errors = [];
@@ -50,6 +51,40 @@ check(clearRadius(light, [{ type: 'box', x: -1, y: -1, w: 2, h: 2 }]) === 0,
 const closish = clearRadius(light, [{ type: 'circle', x: 0.9, y: 0.9, r: 0.2 }], POOL_REACH, 8);
 check(closish > 0 && closish < POOL_REACH, 'an off-axis obstacle still bounds the pool');
 
+// The visibility fan: the lit part of the cone, split around blockers.
+const openFan = visibilityFan(light, [], Math.PI / 8, 12);
+check(openFan.length === 13, 'an open fan has one point per ray');
+check(openFan.every((p) => near(Math.hypot(p.x, p.y), BEAM_REACH, 1e-6)),
+  'an open fan reaches the beam reach');
+let ordered = true;
+for (let i = 1; i < openFan.length; i++) {
+  if (Math.atan2(openFan[i].y, openFan[i].x) < Math.atan2(openFan[i - 1].y, openFan[i - 1].x) - 1e-12) {
+    ordered = false;
+  }
+}
+check(ordered, 'fan points run from one cone edge to the other');
+const wall = { type: 'box', x: 4, y: 0, w: 2, h: 6 };
+const split = visibilityFan(light, [wall], Math.PI / 8, 12);
+const dists = split.map((p) => Math.hypot(p.x, p.y));
+check(near(Math.min(...dists), 4, 1e-6), 'the wall side of the fan stops at the wall');
+check(near(Math.max(...dists), BEAM_REACH, 1e-6), 'the other side of the fan still shines past it');
+// The corner angle is a fan vertex, so the shadow edge starts exactly there.
+const cornerAngle = Math.atan2(1, 5);
+const corner = visibilityFan(light, [{ type: 'box', x: 5, y: 1, w: 2, h: 2 }], Math.PI / 8, 4)
+  .find((p) => Math.abs(Math.atan2(p.y, p.x) - cornerAngle) < 1e-9);
+check(corner && near(Math.hypot(corner.x, corner.y), Math.hypot(5, 1), 1e-6),
+  'the exact box corner is included as a fan vertex');
+check(visibilityFan({ x: 5, y: 0, heading: 0 }, [tree], Math.PI / 8)
+  .every((p) => near(Math.hypot(p.x - 5, p.y), 0.35, 1e-6)),
+'a lamp inside a blocker keeps only a small stub of light');
+for (let h = -Math.PI; h <= Math.PI; h += 0.4) {
+  const fan = visibilityFan({ x: 3, y: -2, heading: h },
+    [{ type: 'circle', x: 6, y: 1, r: 1.2 }, { type: 'box', x: 1, y: -6, w: 3, h: 2 }],
+    Math.PI / 6, 10);
+  check(fan.length > 1 && fan.every((p) => Number.isFinite(p.x) && Number.isFinite(p.y)),
+    'the fan is finite at heading ' + h.toFixed(2));
+}
+
 // A sweep of headings and obstacles never returns NaN or a negative cut.
 for (let h = -Math.PI; h <= Math.PI; h += 0.3) {
   const l = { x: 3, y: -2, heading: h };
@@ -70,12 +105,12 @@ for (let h = -Math.PI; h <= Math.PI; h += 0.3) {
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const drive = fs.readFileSync(path.join(root, 'src', 'scenes', 'DriveScene.js'), 'utf8');
 check(drive.includes("from '../data/lightShadows.js'"), 'DriveScene does not import the shadow model');
-check(drive.includes('nearestBlock(') && drive.includes('clearRadius('),
+check(drive.includes('visibilityFan(') && drive.includes('clearRadius('),
   'the beam cut or the pool radius is never computed');
-check(drive.includes('.setCrop('), 'the beam stamp is not cropped at the blocker');
+check(drive.includes('createGeometryMask('), 'the beam visibility mask is never built');
 check(drive.includes('updateLightOcclusion('), 'occlusion is not refreshed with the lights');
-check(!drive.includes('BlendModes.MULTIPLY') && !drive.includes('createGeometryMask('),
-  'the removed multiply/mask layers are still referenced');
+check(!drive.includes('BlendModes.MULTIPLY'),
+  'the removed multiply layer is still referenced');
 check(BEAM_LENGTH < BEAM_REACH, 'rays look slightly past the visible beam');
 
 if (errors.length) {

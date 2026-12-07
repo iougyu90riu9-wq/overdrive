@@ -62,11 +62,13 @@ import {
 } from '../data/weather.js';
 import { WeatherSound } from '../audio/WeatherSound.js';
 import {
-  nearestBlock, clearRadius, BEAM_LENGTH, BEAM_REACH, POOL_REACH,
+  clearRadius, visibilityFan, BEAM_REACH, POOL_REACH,
 } from '../data/lightShadows.js';
 
 const MONO = '"Courier New", monospace';
 const hexColor = (n) => '#' + n.toString(16).padStart(6, '0');
+// Each headlight toes out a little, so the two cones read as two lamps.
+const BEAM_TOE = 0.05; // rad
 const PAPER = '#e8e0cf';
 const DIM = '#9a8f7c';
 const ACCENT = '#f1c40f';
@@ -3329,19 +3331,31 @@ export class DriveScene extends Phaser.Scene {
       const W = 256, H = 128;
       const tex = this.textures.createCanvas('night-beam', W, H);
       const ctx = tex.getContext();
-      // Clip to a widening cone, then fade with distance from the nose.
-      ctx.beginPath();
-      ctx.moveTo(0, H / 2);
-      ctx.lineTo(W, 0);
-      ctx.lineTo(W, H);
-      ctx.closePath();
-      ctx.clip();
-      const grad = ctx.createRadialGradient(0, H / 2, 0, 0, H / 2, W);
-      grad.addColorStop(0, 'rgba(255,255,255,0.9)');
-      grad.addColorStop(0.4, 'rgba(255,255,255,0.32)');
-      grad.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, W, H);
+      // Analytic soft cone, written once: a feathered angular edge (no hard
+      // triangle sides), a near-field hotspot and a long fading tail. The
+      // image is only ever scaled and tinted afterwards, so this one-time
+      // pixel loop costs nothing per frame.
+      const img = ctx.createImageData(W, H);
+      const d = img.data;
+      const smooth = (a, b, x) => {
+        const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+        return t * t * (3 - 2 * t);
+      };
+      for (let y = 0; y < H; y++) {
+        const v = Math.abs((y + 0.5 - H / 2) / (H / 2)); // 0 axis .. 1 rim
+        for (let x = 0; x < W; x++) {
+          const u = (x + 0.5) / W; // 0 lamp .. 1 far end
+          const slope = v / Math.max(u, 0.04); // cone spread at this pixel
+          const ang = 1 - smooth(0.35, 1, slope); // feathered edge
+          const core = 0.85 * Math.exp(-3.2 * u); // bright at the nose
+          const tail = 0.45 * Math.pow(1 - u, 1.1); // soft spill
+          const a = Math.min(1, (core + tail) * ang * (1 - smooth(0.9, 1, u)));
+          const i = (y * W + x) * 4;
+          d[i] = 255; d[i + 1] = 255; d[i + 2] = 255;
+          d[i + 3] = Math.round(a * 255);
+        }
+      }
+      ctx.putImageData(img, 0, 0);
       tex.refresh();
     }
   }
@@ -3357,6 +3371,14 @@ export class DriveScene extends Phaser.Scene {
       .setBlendMode(ADD).setTint(tint).setDepth(11).setVisible(false);
     this.headBeams = [stamp('night-beam', 0xfff1c4).setOrigin(0, 0.5),
       stamp('night-beam', 0xfff1c4).setOrigin(0, 0.5)];
+    // The beams are clipped by a per-frame visibility polygon: a stencil mask
+    // shaped like the part of the cone that is not behind a solid thing, so a
+    // wall corner splits the light instead of stopping all of it. Both stamps
+    // share one mask: additive blending does not care about their order, and
+    // a single stencil geometry cannot fight itself the way two masks do.
+    this.beamMaskShape = this.make.graphics({ add: false });
+    const beamMask = this.beamMaskShape.createGeometryMask();
+    for (const beam of this.headBeams) beam.setMask(beamMask);
     this.headPool = stamp('night-pool', 0xfff1c4);
     this.tailGlow = stamp('night-pool', 0xff3b2f);
     // One beam + one pool per traffic sprite; grown lazily as the fleet does.
@@ -3391,7 +3413,8 @@ export class DriveScene extends Phaser.Scene {
     const lights = mode === 'off' ? 0 : mode === 'on' ? 1 : grade.lights;
     const lit = lights > 0.02;
 
-    // Player car: two beams and a pool at the nose, a red pool at the tail.
+    // Player car: two beams (toed out slightly, so they read as two lamps)
+    // and a pool at the nose, a red pool at the tail.
     const h = this.car.heading, cos = Math.cos(h), sin = Math.sin(h);
     const len = (this.carFootprint?.length ?? 4) * PPM;
     const wid = (this.carFootprint?.width ?? 1.6) * PPM;
@@ -3403,9 +3426,7 @@ export class DriveScene extends Phaser.Scene {
       const off = i ? side : -side;
       this.headBeams[i]
         .setPosition(bx + cos * nose - sin * off, by + sin * nose + cos * off)
-        .setRotation(h)
-        .setScale(9 * PPM / 256, 6 * PPM / 128)
-        .setAlpha(lights * 0.42)
+        .setRotation(h + (i ? BEAM_TOE : -BEAM_TOE))
         .setVisible(lit);
     }
     this.headPool
@@ -3441,7 +3462,7 @@ export class DriveScene extends Phaser.Scene {
         .setAlpha(lights * 0.22).setVisible(true);
     }
 
-    this.updateLightOcclusion(lit);
+    this.updateLightOcclusion(lit, lights);
 
     const label = clockText(this.hour) + ' · ' + grade.label;
     if (this.clockText && this.clockText.text !== label) {
@@ -3474,37 +3495,42 @@ export class DriveScene extends Phaser.Scene {
     return out;
   }
 
-  // Cut each beam texture at the first blocker along its own axis, and shrink
-  // the nose pool to the shortest clear distance around it. Cropping acts on
-  // the texture, so the cut always lands exactly where the geometry says,
-  // independent of camera zoom or blend mode. Cheap: two or three short ray
-  // casts per frame against the nearby colliders.
-  updateLightOcclusion(lit) {
-    if (!this.headBeams) return;
+  // Shape the beam's visibility mask: the fan of rays that are not behind a
+  // blocker, plus the pool at the nose. The beam texture itself stays whole and
+  // soft - the stencil decides which part of it is drawn - so one wall corner
+  // shadows a wedge of the cone while the rest of the light still carries past
+  // it. Cheap: a few dozen short ray casts per frame against the nearby
+  // colliders, no new geometry, no per-frame texture work.
+  updateLightOcclusion(lit, lights = 1) {
+    if (!this.headBeams || !this.beamMaskShape) return;
     if (!lit || !this.car) {
-      for (const beam of this.headBeams) beam.clearCrop();
+      this.beamMaskShape.clear();
       return;
     }
     const h = this.car.heading, cos = Math.cos(h), sin = Math.sin(h);
     const nose = (this.carFootprint?.length ?? 4) * 0.5;
-    const side = (this.carFootprint?.width ?? 1.6) * 0.26;
-    for (let i = 0; i < 2; i++) {
-      const off = i ? side : -side;
-      const light = {
-        x: this.car.x + cos * nose - sin * off,
-        y: this.car.y + sin * nose + cos * off,
-        heading: h,
-      };
-      const t = nearestBlock(light, this.lightObstacles(light, BEAM_REACH), BEAM_REACH);
-      // The beam texture is 256 px wide for BEAM_LENGTH metres; crop keeps
-      // the origin edge, which is the lamp, so the cone simply gets shorter.
-      const frac = Math.max(0.02, Math.min(1, t / BEAM_LENGTH));
-      this.headBeams[i].setCrop(0, 0, Math.round(256 * frac), 128);
+    const light = { x: this.car.x + cos * nose, y: this.car.y + sin * nose, heading: h };
+    const near = this.lightObstacles(light, BEAM_REACH + 1);
+    // Wide enough for both toed-out cones; the nose pool hides the small
+    // lateral offset of the lamps right at the car.
+    const half = Math.atan2(3, 9) + BEAM_TOE;
+    this.drawBeamMask(this.beamMaskShape, light, visibilityFan(light, near, half));
+    for (const beam of this.headBeams) {
+      beam.setScale(9 * PPM / 256, 6 * PPM / 128).setAlpha(lights * 0.4);
     }
-    const pool = { x: this.car.x + cos * nose, y: this.car.y + sin * nose, heading: h };
-    const clear = clearRadius(pool, this.lightObstacles(pool, POOL_REACH), POOL_REACH);
+    const clear = clearRadius(light, near, POOL_REACH);
     const radius = Math.max(0.5, Math.min(POOL_REACH, clear - 0.12));
     this.headPool.setScale(2 * radius * PPM / 128);
+  }
+
+  drawBeamMask(shape, light, pts) {
+    shape.clear();
+    shape.fillStyle(0xffffff, 1);
+    shape.beginPath();
+    shape.moveTo(light.x * PPM, light.y * PPM);
+    for (const p of pts) shape.lineTo(p.x * PPM, p.y * PPM);
+    shape.closePath();
+    shape.fillPath();
   }
 
   // Debug / console hooks, also handy from the browser console:

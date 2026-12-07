@@ -65,6 +65,53 @@ export function nearestBlock(light, obstacles, reach = BEAM_REACH) {
   return castRay(light, obstacles, light.heading ?? 0, reach);
 }
 
+// The lit part of a lamp's cone as a fan of world points around the lamp:
+// even samples across the cone plus the exact silhouette angles of nearby
+// blockers (box corners, circle tangents and centres), so a wall corner lands
+// exactly on the shadow edge instead of being quantised between two samples.
+// Returns points ordered from one cone edge to the other; the polygon
+// [lamp, ...points] is star-shaped around the lamp and fills cleanly.
+export function visibilityFan(light, obstacles, halfAngle, rays = 20) {
+  const base = light.heading ?? 0;
+  const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+  const inCone = (a) => Math.abs(wrap(a - base)) <= halfAngle + 1e-6;
+  const angles = [];
+  const n = Math.max(2, Math.floor(rays) || 20);
+  for (let i = 0; i <= n; i++) {
+    angles.push(base - halfAngle + (2 * halfAngle * i) / n);
+  }
+  for (const o of obstacles) {
+    if (o.type === 'circle') {
+      const dx = o.x - light.x, dy = o.y - light.y;
+      const d = Math.hypot(dx, dy), r = o.r ?? 0;
+      if (r <= 0 || d <= r) continue; // a lamp inside is handled by castRay
+      const mid = Math.atan2(dy, dx);
+      const off = Math.asin(Math.min(1, r / d));
+      for (const a of [mid - off, mid, mid + off]) if (inCone(a)) angles.push(a);
+    } else {
+      const x1 = o.x + (o.w ?? 0), y1 = o.y + (o.h ?? 0);
+      for (const [cx, cy] of [[o.x, o.y], [x1, o.y], [o.x, y1], [x1, y1]]) {
+        const a = Math.atan2(cy - light.y, cx - light.x);
+        if (inCone(a)) angles.push(a);
+      }
+    }
+  }
+  angles.sort((a, b) => wrap(a - base) - wrap(b - base));
+  const pts = [];
+  let last = -Infinity;
+  for (const a of angles) {
+    const rel = wrap(a - base);
+    if (rel - last < 1e-4) continue; // two blockers on the same line
+    last = rel;
+    // Never let the fan collapse to nothing: a lamp right against a wall (or
+    // briefly inside its padded collider as the car turns) keeps a small
+    // stub of light instead of flickering off.
+    const t = Math.max(0.35, castRay(light, obstacles, a, BEAM_REACH));
+    pts.push({ x: light.x + Math.cos(a) * t, y: light.y + Math.sin(a) * t });
+  }
+  return pts;
+}
+
 // Shortest clear distance in any direction: the pool at the nose shrinks to
 // stay off a wall it would otherwise spill over.
 export function clearRadius(light, obstacles, reach = POOL_REACH, rays = 8) {
