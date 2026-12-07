@@ -52,5 +52,22 @@ ok(Math.abs(a.steer - b.steer) < 1e-9, 'same result at 120 and 480 Hz');
 ok(car.maxSteer(0) > car.maxSteer(10) && car.maxSteer(10) > car.maxSteer(25),
   'speed-sensitive lock is preserved');
 
+// Reversing straight must not report full-lock slip. The per-wheel layer used
+// to force the wheel speeds negative with the car's direction of travel, so
+// atan2 returned ~π on every corner: phantom skid marks, screech and tire wear.
+const rev = new CarPhysics({
+  ...MODELS[1],
+  physics: { ...MODELS[1].physics, lsd: { preload: 0, lock: 0.5 } },
+});
+rev.reset({ x: 0, y: 0, heading: 0 });
+rev.gear = -1;
+rev.vx = -3; rev.vy = 0;
+rev.step(1 / 120, { throttle: 0, brake: 0, steer: 0, handbrake: false },
+  { mu: 0.8, extraDrag: 0, grass: false });
+ok(rev.wheels, 'reverse slip check runs with the per-wheel layer active');
+ok(rev.slipF < 0.1 && rev.slipR < 0.1, 'reversing straight has no phantom slip: '
+  + rev.slipF.toFixed(2) + '/' + rev.slipR.toFixed(2));
+ok(rev.skid === false, 'reversing straight does not lay skid marks');
+
 console.log(fails ? fails + ' FAILURES' : 'steering: all checks passed');
 process.exit(fails ? 1 : 0);

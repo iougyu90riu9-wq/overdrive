@@ -374,10 +374,14 @@ export class CarPhysics {
       load[2] = Math.max(200, ctx.FzR / 2 - dR);
       load[3] = Math.max(200, ctx.FzR / 2 + dR);
     } else load[this.rearSlots[0]] = Math.max(200, ctx.FzR);
-    const vFL = ctx.sgn * Math.max(Math.abs(ctx.vf - ctx.yaw * tF), 1.5);
-    const vFR = ctx.sgn * Math.max(Math.abs(ctx.vf + ctx.yaw * tF), 1.5);
-    const vRL = ctx.sgn * Math.max(Math.abs(ctx.vf - ctx.yaw * tR), 1.5);
-    const vRR = ctx.sgn * Math.max(Math.abs(ctx.vf + ctx.yaw * tR), 1.5);
+    // Wheel speeds are magnitudes, like the axle model's vRef: the direction
+    // of travel is carried by `sgn` on the steering angle below. Feeding a
+    // negative longitudinal speed into atan2 would report a ~π slip angle on
+    // every wheel whenever the car rolls backwards.
+    const vFL = Math.max(Math.abs(ctx.vf - ctx.yaw * tF), 1.5);
+    const vFR = Math.max(Math.abs(ctx.vf + ctx.yaw * tF), 1.5);
+    const vRL = Math.max(Math.abs(ctx.vf - ctx.yaw * tR), 1.5);
+    const vRR = Math.max(Math.abs(ctx.vf + ctx.yaw * tR), 1.5);
     const slip = [0, 0, 0, 0];
     if (canF) {
       slip[0] = Math.atan2(ctx.vr + this.a * ctx.yaw, vFL) - ctx.delta * ctx.sgn;

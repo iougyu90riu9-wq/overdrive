@@ -1223,7 +1223,11 @@ export class TrafficSystem {
       const ch = Math.cos(pose.heading), sh = Math.sin(pose.heading);
       const tx = ch * car.speed + sh * laneV;
       const ty = sh * car.speed - ch * laneV;
-      car.heading += angleDiff(Math.atan2(ty, tx), car.heading)
+      // A stopped car has no travel direction: atan2(0, ±0) is 0 or π, which
+      // would slowly spin it to face east/west while it waits in a queue. Hold
+      // the road tangent until it is actually moving again.
+      const travel = tx * tx + ty * ty > 0.01 ? Math.atan2(ty, tx) : pose.heading;
+      car.heading += angleDiff(travel, car.heading)
         * (1 - Math.exp(-PATH_STEER * step));
       car.vx = tx; car.vy = ty;
       car.signal = car.startle > 0 ? 0 : path.signal[idx]; // 0/1/2 left/right

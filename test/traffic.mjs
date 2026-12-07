@@ -350,6 +350,23 @@ ok(yc.braking === true, 'junction slow zone makes an approaching car brake');
 ok(yc.speed < 12, 'junction car sheds speed: ' + yc.speed.toFixed(2));
 ok(yc.yieldFactor !== 1, 'cars have staggered junction priority');
 
+// A car stopped dead in a queue keeps facing its road: at zero speed the
+// travel vector vanishes and atan2(0, ±0) is 0 or π, which used to slowly
+// rotate the car to face east/west while it waited.
+const queued = new TrafficSystem({ paths: [village], count: 1, seed: 35 });
+const qc = queued.cars[0];
+let southD = 0;
+for (let d = 0; d < village.length; d += 2) {
+  if (Math.abs(village.sample(d).heading + Math.PI / 2) < 0.05) { southD = d; break; }
+}
+place(queued, qc, village, southD, 0);
+qc.heading = village.sample(southD).heading;
+qc.cruise = 0;
+for (let i = 0; i < 120; i++) queued.update(1 / 60, { x: qc.x + 50, y: qc.y + 50 });
+const stopGap = headingGap(qc.heading, village.sample(southD).heading);
+ok(qc.speed === 0, 'the queue car stays stopped');
+ok(stopGap < 0.05, 'a stopped car keeps facing its road, gap ' + stopGap.toFixed(3));
+
 // Signalling follows the baked corner index rather than a runtime scan.
 const sigD = village.cum[lit];
 const sigSys = new TrafficSystem({ paths: [village], count: 1, seed: 32 });
