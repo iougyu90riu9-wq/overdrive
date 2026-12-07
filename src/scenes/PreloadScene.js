@@ -79,6 +79,8 @@ export class PreloadScene extends Phaser.Scene {
     this.load.image('cargo-medium-3', 'Assets/delivery/3 Medium wooden crate.png');
     // Fitted to the roof for a taxi shift (collected at the home garage).
     this.load.image('taxi-sign', 'Assets/Taxi sign.png');
+    // Towable utility trailer (same 640x480 canvas convention as the cars).
+    this.load.image('utility-trailer', 'Assets/Small utility trailer.png');
     // Muchowiec: park aircraft. Source filenames are kept verbatim.
     this.load.image('cesssna-172', 'Assets/Cesssna 172.png');
     this.load.image('l-39c-albatros', 'Assets/L-39C Albatros.png');

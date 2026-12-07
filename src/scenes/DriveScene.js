@@ -31,6 +31,13 @@ import {
   wreckDelivered,
 } from '../physics/TowWreck.js';
 import {
+  TRAILER_TOW, createTrailer, parkTrailer, hookTrailer, unhookTrailer,
+  loadTrailer, unloadTrailer, stepTrailer,
+} from '../physics/TowTrailer.js';
+import {
+  UTILITY_TRAILER, trailerHitchLength, trailerScale, trailerCargoAhead,
+} from '../data/trailers.js';
+import {
   jobById, jobPayout, jobRoute, jobLocationById, rollShift,
   comfortTick, comfortImpact, farePayout, shiftPayout,
 } from '../data/jobs.js';
@@ -499,6 +506,13 @@ export class DriveScene extends Phaser.Scene {
     this.wreckSprite = null;
     this.wreckTries = 0;
     if (this.pendingWreck) this.spawnWreck(this.pendingWreck);
+    // A utility trailer waits at the garage in free roam, or beside the start
+    // of a crate run so a roof load can be moved onto its bed. P hooks it.
+    this.trailer = null;
+    this.trailerSprite = null;
+    this.trailerSpawn = null;
+    this.cargoOnTrailer = false;
+    this.spawnTrailer();
     if (!this.textures.exists('elev-shadow')) {
       const tex = this.textures.createCanvas('elev-shadow', 64, 64);
       const ctx = tex.getContext();
@@ -1793,7 +1807,7 @@ export class DriveScene extends Phaser.Scene {
       img.setRotation(this.sprite.rotation);
       img.setScale(scale).setDepth(depth + 0.01 + i * 0.01);
     }
-    if (this.cargoSprite) {
+    if (this.cargoSprite && !this.cargoOnTrailer) {
       // Roof offset is measured in the 640x480 sprite canvas; rotate and scale
       // it exactly like the body art so the crate stays glued to the roof.
       const s = scale, a = this.sprite.rotation;
@@ -2674,8 +2688,11 @@ export class DriveScene extends Phaser.Scene {
       return;
     }
     if (!this.delivery || this.eventDone) return;
+    // A crate on the trailer bed rides softer: the trailer takes the first
+    // hit, so the load loses half the condition it would on the roof.
+    const fragility = this.crate.fragility * (this.cargoOnTrailer ? 0.5 : 1);
     this.delivery.condition = conditionAfter(
-      this.delivery.condition, level, this.crate.fragility
+      this.delivery.condition, level, fragility
     );
     if (this.delivery.condition <= 0) {
       this.message('CARGO LOST');
@@ -2874,6 +2891,7 @@ export class DriveScene extends Phaser.Scene {
     this.lapInvalid = false;
     this.nextCp = 1;
     if (this.delivery) this.delivery = { index: 0, condition: 1, time: 0, lost: false };
+    this.resetTrailerForRun();
     if (this.sprint) this.sprint = { index: 0, time: 0 };
     if (this.taxi) {
       const shift = this.taxi.shift;
@@ -2891,10 +2909,82 @@ export class DriveScene extends Phaser.Scene {
 
   // --- pushback towing ------------------------------------------------------
 
+  // One utility trailer per drive: by the garage in free roam, beside the
+  // start of a crate run. It is a world object you hook, not a menu toggle.
+  spawnTrailer() {
+    const def = UTILITY_TRAILER;
+    const base = this.delivery && this.route
+      ? { x: this.route.from.x, y: this.route.from.y, heading: this.car.heading }
+      : { ...placeById('garage').door, heading: 0 };
+    const spot = this.clearTrailerSpot(base, this.delivery ? 9 : 10);
+    this.trailerSpawn = spot;
+    this.trailer = createTrailer({
+      id: def.id, x: spot.x, y: spot.y, heading: spot.heading,
+      hitchLength: trailerHitchLength(def),
+    });
+    this.trailerSprite = this.add.image(spot.x * PPM, spot.y * PPM, def.sprite)
+      .setOrigin(def.axlePx / 640, def.centreYPx / 480)
+      .setScale(trailerScale(def))
+      .setRotation(spot.heading + Math.PI)
+      .setDepth(4.9);
+    this.syncTrailerSprite();
+  }
+
+  // Park a few metres off a pose, stepping around buildings, trees and poles
+  // instead of dropping the trailer inside one.
+  clearTrailerSpot(base, back = 9) {
+    const h = base.heading ?? 0;
+    const bx = base.x - Math.cos(h) * back, by = base.y - Math.sin(h) * back;
+    const offsets = [
+      [0, 0], [6, 0], [-6, 0], [0, 6], [0, -6],
+      [6, 6], [-6, 6], [6, -6], [-6, -6], [12, 0], [-12, 0], [0, 12], [0, -12],
+    ];
+    for (const [dx, dy] of offsets) {
+      const x = bx + dx, y = by + dy;
+      if (surfaceAt(this.world, x, y).kind === 'water') continue;
+      if (!collidersNear(this.world, x, y, 3).length) return { x, y, heading: h };
+    }
+    return { x: bx, y: by, heading: h };
+  }
+
+  syncTrailerSprite() {
+    const t = this.trailer, img = this.trailerSprite;
+    if (!t || !img) return;
+    img.setPosition(t.x * PPM, t.y * PPM).setRotation(t.heading + Math.PI);
+    if (this.cargoSprite && this.cargoOnTrailer) {
+      // The load rides the bed: same canvas convention as the roof, but
+      // measured forward of the axle instead of the car's roof centre.
+      const ahead = trailerCargoAhead();
+      this.cargoSprite.setPosition(
+        (t.x + Math.cos(t.heading) * ahead) * PPM,
+        (t.y + Math.sin(t.heading) * ahead) * PPM
+      ).setRotation(t.heading + Math.PI)
+        .setScale(img.scaleX)
+        .setDepth(img.depth + 0.05);
+    }
+  }
+
+  // A retry starts clean: unhook, unload and park the trailer again.
+  resetTrailerForRun() {
+    if (!this.trailer) return;
+    this.releaseTrailer(true);
+    if (this.trailerSpawn) {
+      parkTrailer(this.trailer, this.trailerSpawn.x, this.trailerSpawn.y,
+        this.trailerSpawn.heading);
+    }
+    this.syncTrailerSprite();
+  }
+
   // P hooks up at a nose gear and releases again; Z puts the plane back. P is
   // separate from E so standing on a hitch never shifts a gear.
   tryTowAction() {
     if (this.onFoot) return false;
+    // The trailer is a rigid hitch rather than a rope, so it has first claim
+    // on P whenever it is already hooked.
+    if (this.trailer?.hitched) {
+      this.releaseTrailer();
+      return true;
+    }
     if (this.wreck?.hitched) {
       detachWreck(this.wreck);
       this.message('WRECK RELEASED · P TO HOOK IT AGAIN');
@@ -2912,12 +3002,46 @@ export class DriveScene extends Phaser.Scene {
       return true;
     }
     const plane = tryAttach(this.tow, this.car.x, this.car.y, this.car.speed);
-    if (!plane) return false;
-    this.message('TOW ROPE HOOKED · ' + plane.name + ' · P TO RELEASE · Z TO RESET');
+    if (plane) {
+      this.message('TOW ROPE HOOKED · ' + plane.name + ' · P TO RELEASE · Z TO RESET');
+      return true;
+    }
+    if (this.trailer && hookTrailer(this.trailer, this.car)) {
+      const loaded = this.delivery && this.cargoSprite
+        && loadTrailer(this.trailer, this.crate.id);
+      if (loaded) {
+        this.cargoOnTrailer = true;
+        this.message('TRAILER HOOKED · CARGO MOVED OFF THE ROOF · P TO UNHOOK');
+      } else {
+        this.message('TRAILER HOOKED · P TO UNHOOK · Z TO PARK IT');
+      }
+      return true;
+    }
+    return false;
+  }
+
+  // Let go of the trailer; a load on its bed goes back on the car's roof.
+  releaseTrailer(quiet = false) {
+    if (!this.trailer?.hitched) return false;
+    unhookTrailer(this.trailer);
+    if (this.cargoOnTrailer) {
+      unloadTrailer(this.trailer);
+      this.cargoOnTrailer = false;
+    }
+    if (!quiet) {
+      this.message('TRAILER UNHOOKED'
+        + (this.delivery && this.cargoSprite ? ' · CARGO BACK ON THE ROOF' : ''));
+    }
     return true;
   }
 
   resetTow() {
+    if (this.trailer && (this.trailer.hitched
+      || Math.hypot(this.car.x - this.trailer.x, this.car.y - this.trailer.y) <= TRAILER_TOW.reach)) {
+      this.resetTrailerForRun();
+      this.message('TRAILER RETURNED TO ITS PARKING SPOT');
+      return;
+    }
     if (this.wreck && (this.wreck.hitched
       || Math.hypot(this.car.x - this.wreck.x, this.car.y - this.wreck.y) <= WRECK_TOW.reach)) {
       const barn = barnById(this.wreck.barnId);
@@ -2941,6 +3065,15 @@ export class DriveScene extends Phaser.Scene {
   // physics already runs in fixed substeps. Tension bleeds a little speed off
   // the tug so pulling a heavy aircraft feels different from driving alone.
   updateTow(dt) {
+    // The trailer is an articulated body: its drawbar drags more the further
+    // it folds, so a jackknife actually costs speed.
+    if (this.trailer?.hitched) {
+      const scrub = stepTrailer(this.trailer, dt, this.car);
+      const drag = Math.min(0.05, (0.6 + scrub) * dt * 0.012);
+      this.car.vx *= 1 - drag;
+      this.car.vy *= 1 - drag;
+    }
+    this.syncTrailerSprite();
     // A hooked wreck is a second tow body with its own, faster rope model.
     if (this.wreck?.hitched) {
       const pull = stepWreckTow(this.wreck, dt, this.car);
@@ -3033,10 +3166,19 @@ export class DriveScene extends Phaser.Scene {
     } else {
       this.placeText.setText('');
     }
-    if (!this.onFoot && this.tow && !this.nearWreck) {
-      if (this.tow.activeId) this.placeText.setText('P · RELEASE TOW · Z · RESET PLANE');
-      else if (!this.nearPlace && !this.nearBarn && nearHitch(x, y, TOW.reach)) {
+    if (!this.onFoot && !this.nearWreck) {
+      const nearTrailer = this.trailer
+        && Math.hypot(x - this.trailer.x, y - this.trailer.y) <= TRAILER_TOW.reach;
+      if (this.trailer?.hitched) {
+        this.placeText.setText('P · UNHOOK TRAILER'
+          + (this.cargoOnTrailer ? ' · CARGO ONBOARD' : ''));
+      } else if (this.tow?.activeId) {
+        this.placeText.setText('P · RELEASE TOW · Z · RESET PLANE');
+      } else if (nearHitch(x, y, TOW.reach)) {
         this.placeText.setText('P · HOOK TOW ROPE');
+      } else if (nearTrailer && !this.nearPlace && !this.nearBarn) {
+        this.placeText.setText(this.car.speed < TRAILER_TOW.attachSpeed
+          ? 'P · HOOK THE TRAILER' : 'STOP TO HOOK THE TRAILER');
       }
     }
   }

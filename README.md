@@ -353,8 +353,8 @@ not `file://`). Phaser 3 is vendored in `vendor/`, so no internet is required.
 | `SPACE` | handbrake |
 | `R` | reset to last checkpoint (on foot: return to the car when close) |
 | `H` | hop out on foot / get back in when near the car |
-| `P` near a plane's nose gear | hook / release the pushback tow rope (Muchowiec airfield); near a barn-find wreck, hook / release it too |
-| `Z` | reset the towed plane (or the wreck) to its parked pose |
+| `P` near a plane's nose gear | hook / release the pushback tow rope (Muchowiec airfield); near a barn-find wreck, hook / release it too; near the utility trailer, hook / unhook it (a crate moves onto its bed) |
+| `Z` | reset the towed plane (or the wreck, or the trailer) to its parked pose |
 | `M` / click the minimap | open the full-screen world atlas (`M` / `ESC` / CLOSE to return) |
 | `T` | toggle AI traffic |
 | `L` | headlights: auto → on → off |
@@ -515,6 +515,17 @@ airfield desk, and a labor fee finishes it. Unrestored finds cannot take engine
 swaps, bolt-ons or performance parts. `npm run barns` and `npm run wreck-tow`
 validate the ledger, the roll, save migration, deliveries, restoration and the
 tow rope headlessly.
+
+- **Utility trailer** (`src/physics/TowTrailer.js`, `src/data/trailers.js`,
+  `test/trailer.mjs`): a single-axle flatbed waits at the home garage in free
+  roam and beside the start of every crate run. `P` hooks it: the hitch eye
+  rides the car's rear point and the axle follows, so the trailer lags in a
+  turn and folds in reverse until the drawbar clamp stops it jackknifing into
+  the body (folding drags speed off the car). On a delivery, hire haul or parts
+  run, hooking moves the crate from the roof onto the trailer bed, where
+  impacts cost it half the condition they would on the roof; `P` unhooks and
+  puts it back on the roof, `Z` parks the trailer where it started. One
+  load at a time, and the extra rolling mass is felt at the throttle.
 
 `window.game` is exposed as a debug hook (scene access from the console).
 

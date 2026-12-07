@@ -16,6 +16,7 @@
     "port:stress": "node test/port-stress.mjs",
     "tow": "node test/tow.mjs",
     "wreck-tow": "node test/wreck-tow.mjs",
+    "trailer": "node test/trailer.mjs",
     "elevation": "node test/elevation.mjs",
     "colors": "node test/colors.mjs",
     "audio": "node test/audio.mjs",
