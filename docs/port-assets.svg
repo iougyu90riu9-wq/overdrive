@@ -1,0 +1,446 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1520" viewBox="0 0 1200 1520">
+<defs>
+  <style>
+    .title { fill:#e3edf1; font:600 22px 'Segoe UI',Arial,sans-serif; letter-spacing:2px; }
+    .sub { fill:#8fa8b5; font:12px 'Segoe UI',Arial,sans-serif; letter-spacing:.8px; }
+    .panel { fill:#cddde5; font:600 15px 'Segoe UI',Arial,sans-serif; letter-spacing:2px; }
+    .lab { fill:#b9ccd6; font:11px 'Segoe UI',Arial,sans-serif; letter-spacing:.6px; }
+    .note { fill:#89a2ae; font:10px 'Segoe UI',Arial,sans-serif; }
+    .art { stroke:#111820; stroke-width:2.2; fill:#f2f1ec; }
+    .thin { stroke:#111820; stroke-width:1.2; fill:none; }
+    .hatchline { stroke:#7b878b; stroke-width:1; fill:none; opacity:.75; }
+    .leader { stroke:#6cb6cb; stroke-width:1.4; fill:none; }
+    .hull { stroke:#111820; stroke-width:2.2; fill:#8a5a4a; }
+    .deck { stroke:#111820; stroke-width:2.2; fill:#d3d0c3; }
+    .hatch { stroke:#111820; stroke-width:2.2; fill:#b6b4ab; }
+    .house { stroke:#111820; stroke-width:2.2; fill:#dedcd0; }
+  </style>
+  <pattern id="shade" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <rect width="8" height="8" fill="#e4e2db"/><path d="M0 0 V8" stroke="#9aa3a3" stroke-width="1.4" opacity=".7"/>
+  </pattern>
+  <pattern id="dark" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+    <rect width="7" height="7" fill="#c9c8c1"/><path d="M0 0 V7" stroke="#6b7476" stroke-width="1.6" opacity=".75"/>
+  </pattern>
+  <pattern id="rust" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <rect width="9" height="9" fill="#8a5a4a"/><path d="M0 0 V9" stroke="#653d32" stroke-width="1.6" opacity=".7"/>
+  </pattern>
+  <pattern id="deckShade" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(35)">
+    <rect width="8" height="8" fill="#b6b4ab"/><path d="M0 0 V8" stroke="#85847b" stroke-width="1.3" opacity=".7"/>
+  </pattern>
+  <pattern id="houseShade" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)">
+    <rect width="7" height="7" fill="#dedcd0"/><path d="M0 0 V7" stroke="#a09f96" stroke-width="1.3" opacity=".7"/>
+  </pattern>
+</defs>
+<rect width="1200" height="1520" fill="#0d1519"/>
+<text x="44" y="42" class="title">PORT ASSETS — LINE-ART CONCEPT</text>
+<text x="44" y="68" class="sub">Top-down sprites in the style of the existing car / plane PNGs · dark outlines + hatched shading · bulker tinted, container swatches shown</text>
+<line x1="40" y1="94" x2="1160" y2="94" stroke="#33454e" stroke-width="1"/>
+<text x="44" y="126" class="panel">01 · BULK CARRIER</text>
+<text x="736" y="126" class="panel">02 · CONTAINERS</text>
+<line x1="710" y1="110" x2="710" y2="1460" stroke="#33454e" stroke-width="1"/>
+<g transform="translate(0,0)">
+<path d="M 300 170 C 342 178 362 222 362 266 L 362 1130 Q 362 1170 300 1170 Q 238 1170 238 1130 L 238 266 C 238 222 258 178 300 170 Z" fill="url(#rust)" stroke="#111820" stroke-width="2.2"/>
+<path d="M 300 192 C 331 200 350 236 350 272 L 350 1124 Q 350 1148 300 1148 Q 250 1148 250 1124 L 250 272 C 250 236 269 200 300 192 Z" fill="#d3d0c3" stroke="#111820" stroke-width="2.2"/>
+<path d="M 245 270 L 245 1126" stroke="url(#rust)" stroke-width="9"/>
+<path class="thin" d="M 248 286 L 248 1110" stroke-dasharray="7 6"/>
+<path d="M 355 270 L 355 1126" stroke="url(#rust)" stroke-width="9"/>
+<path class="thin" d="M 352 286 L 352 1110" stroke-dasharray="7 6"/>
+<rect class="hatch" x="267" y="300" width="66" height="120" rx="3"/>
+<rect x="272" y="305" width="56" height="110" fill="url(#deckShade)" stroke="#85847b" stroke-width="1"/>
+<path class="hatchline" d="M 272 312 H 328"/>
+<path class="hatchline" d="M 272 326 H 328"/>
+<path class="hatchline" d="M 272 340 H 328"/>
+<path class="hatchline" d="M 272 354 H 328"/>
+<path class="hatchline" d="M 272 368 H 328"/>
+<path class="hatchline" d="M 272 382 H 328"/>
+<path class="hatchline" d="M 272 396 H 328"/>
+<path class="hatchline" d="M 272 410 H 328"/>
+<path class="thin" d="M 300 305 V 415"/>
+<text x="275" y="318" class="note">H1</text>
+<rect class="hatch" x="267" y="470" width="66" height="120" rx="3"/>
+<rect x="272" y="475" width="56" height="110" fill="url(#deckShade)" stroke="#85847b" stroke-width="1"/>
+<path class="hatchline" d="M 272 482 H 328"/>
+<path class="hatchline" d="M 272 496 H 328"/>
+<path class="hatchline" d="M 272 510 H 328"/>
+<path class="hatchline" d="M 272 524 H 328"/>
+<path class="hatchline" d="M 272 538 H 328"/>
+<path class="hatchline" d="M 272 552 H 328"/>
+<path class="hatchline" d="M 272 566 H 328"/>
+<path class="hatchline" d="M 272 580 H 328"/>
+<path class="thin" d="M 300 475 V 585"/>
+<text x="275" y="488" class="note">H2</text>
+<rect class="hatch" x="267" y="640" width="66" height="120" rx="3"/>
+<rect x="272" y="645" width="56" height="110" fill="url(#deckShade)" stroke="#85847b" stroke-width="1"/>
+<path class="hatchline" d="M 272 652 H 328"/>
+<path class="hatchline" d="M 272 666 H 328"/>
+<path class="hatchline" d="M 272 680 H 328"/>
+<path class="hatchline" d="M 272 694 H 328"/>
+<path class="hatchline" d="M 272 708 H 328"/>
+<path class="hatchline" d="M 272 722 H 328"/>
+<path class="hatchline" d="M 272 736 H 328"/>
+<path class="hatchline" d="M 272 750 H 328"/>
+<path class="thin" d="M 300 645 V 755"/>
+<text x="275" y="658" class="note">H3</text>
+<rect class="hatch" x="267" y="810" width="66" height="120" rx="3"/>
+<rect x="272" y="815" width="56" height="110" fill="url(#deckShade)" stroke="#85847b" stroke-width="1"/>
+<path class="hatchline" d="M 272 822 H 328"/>
+<path class="hatchline" d="M 272 836 H 328"/>
+<path class="hatchline" d="M 272 850 H 328"/>
+<path class="hatchline" d="M 272 864 H 328"/>
+<path class="hatchline" d="M 272 878 H 328"/>
+<path class="hatchline" d="M 272 892 H 328"/>
+<path class="hatchline" d="M 272 906 H 328"/>
+<path class="hatchline" d="M 272 920 H 328"/>
+<path class="thin" d="M 300 815 V 925"/>
+<text x="275" y="828" class="note">H4</text>
+<path class="thin" d="M 250 300 L 250 1000" stroke="#6b7476" stroke-dasharray="9 7"/>
+<path class="thin" d="M 350 300 L 350 1000" stroke="#6b7476" stroke-dasharray="9 7"/>
+<path class="leader" d="M 350 550 H 620"/>
+<text x="628" y="546" class="lab">DRIVABLE LANE ~7 m</text>
+<rect class="house" x="258" y="1020" width="84" height="92" rx="4"/>
+<rect x="264" y="1026" width="72" height="80" fill="url(#houseShade)" stroke="#9a988e" stroke-width="1"/>
+<path class="thin" d="M 266 1034 H 334" stroke="#e8e7e0"/>
+<path class="thin" d="M 266 1046 H 334" stroke="#e8e7e0"/>
+<path class="thin" d="M 266 1058 H 334" stroke="#e8e7e0"/>
+<path class="thin" d="M 266 1070 H 334" stroke="#e8e7e0"/>
+<path class="thin" d="M 266 1082 H 334" stroke="#e8e7e0"/>
+<path class="thin" d="M 266 1094 H 334" stroke="#e8e7e0"/>
+<rect x="270" y="1108" width="60" height="8" fill="#111820"/>
+<circle cx="300" cy="360" r="26" fill="#6f9a66" stroke="#111820" stroke-width="2.2"/>
+<circle cx="300" cy="360" r="19" fill="none" stroke="#eef3e6" stroke-width="1.8" stroke-dasharray="3 4"/>
+<text x="294" y="368" fill="#f4f8ef" font-family="Arial" font-size="21">H</text>
+<rect x="247" y="320" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="320" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="415" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="415" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="510" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="510" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="605" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="605" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="700" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="700" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="795" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="795" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="890" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="890" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="247" y="985" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<rect x="345" y="985" width="8" height="9" fill="#c9a23f" stroke="#111820" stroke-width="1"/>
+<circle cx="238" cy="700" r="7" fill="#67d3ea" stroke="#0d1519" stroke-width="2"/>
+<path class="leader" d="M 230 700 H 150"/>
+<text x="44" y="694" class="lab">GANGWAY (z 0 → 6.5 m)</text>
+<path class="leader" d="M 370 230 H 640"/>
+<text x="648" y="234" class="lab">BOW · rounded</text>
+<path class="leader" d="M 370 1074 H 620"/>
+<text x="628" y="1078" class="lab">STERN · deckhouse</text>
+<path class="leader" d="M 333 510 H 620"/>
+<text x="628" y="506" class="lab">HATCH COVERS ×4</text>
+<path class="leader" d="M 326 360 H 620"/>
+<text x="628" y="358" class="lab">HELIPAD</text>
+<path d="M 238 1204 H 362" stroke="#6cb6cb" stroke-width="1.4" marker-start="url(#arr)" marker-end="url(#arr)"/>
+<text x="270" y="1226" class="lab">30 m beam</text>
+<path d="M 192 170 V 1170" stroke="#6cb6cb" stroke-width="1.4"/>
+<text x="178" y="670" class="lab" transform="rotate(-90 178 670)">240 m length</text>
+<text x="44" y="1252" class="note">Source sprite: ~1200 × 150 px · in-game scale (240 m × 12 px/m) / 1200 ≈ 2.4×</text>
+<text x="44" y="1290" class="panel" font-size="13">SIDE PROFILE</text>
+<path d="M 60 1380 L 60 1340 Q 60 1320 84 1318 L 560 1318 Q 588 1320 588 1342 L 588 1380 Z" fill="url(#rust)" stroke="#111820" stroke-width="2.2"/>
+<path class="thin" d="M 60 1350 H 588" stroke-dasharray="6 5"/>
+<rect class="house" x="470" y="1288" width="86" height="30"/>
+<path d="M 40 1410 L 240 1336" stroke="#111820" stroke-width="4" fill="none"/>
+<path d="M 40 1410 L 240 1336" stroke="#67d3ea" stroke-width="1.6" stroke-dasharray="7 5" fill="none"/>
+<text x="60" y="1438" class="lab">QUAY z=0</text>
+<text x="252" y="1308" class="lab">DECK z=6.5 m</text>
+<text x="60" y="1462" class="note">Hull freeboard is drawn as a dark band; the gangway is a separate deck strip in the elevation system.</text>
+</g>
+<text x="748" y="176" class="lab">TOP-DOWN · SINGLE 12.2 m CONTAINER</text>
+<rect class="art" x="748" y="190" width="300" height="58" rx="2" fill="#f2f1ec"/>
+<path class="thin" d="M 758 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 767 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 776 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 785 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 794 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 803 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 812 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 821 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 830 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 839 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 848 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 857 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 866 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 875 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 884 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 893 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 902 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 911 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 920 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 929 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 938 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 947 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 956 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 965 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 974 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 983 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 992 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 1001 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 1010 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 1019 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 1028 195 V 243" stroke="#8d989b"/>
+<path class="thin" d="M 752 194 H 1044 M 752 244 H 1044"/>
+<rect x="1028" y="195" width="15" height="48" fill="url(#dark)" stroke="#111820" stroke-width="1.2"/>
+<path class="thin" d="M 1033 198 V 240"/>
+<rect x="748" y="190" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="190" width="8" height="8" fill="#111820"/>
+<rect x="748" y="240" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="240" width="8" height="8" fill="#111820"/>
+<path d="M 1048 262 H 1120" class="leader"/>
+<text x="1048" y="278" class="lab">DOOR END (locking rods)</text>
+<text x="748" y="336" class="lab">STACKED ROWS · line work repeats, offsets give depth</text>
+<rect x="753" y="357" width="300" height="58" fill="#0d1519" opacity=".55"/>
+<rect class="art" x="748" y="352" width="300" height="58" rx="2" fill="#f2f1ec"/>
+<path class="thin" d="M 758 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 767 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 776 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 785 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 794 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 803 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 812 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 821 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 830 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 839 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 848 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 857 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 866 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 875 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 884 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 893 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 902 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 911 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 920 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 929 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 938 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 947 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 956 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 965 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 974 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 983 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 992 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 1001 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 1010 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 1019 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 1028 357 V 405" stroke="#8d989b"/>
+<path class="thin" d="M 752 356 H 1044 M 752 406 H 1044"/>
+<rect x="1028" y="357" width="15" height="48" fill="url(#dark)" stroke="#111820" stroke-width="1.2"/>
+<path class="thin" d="M 1033 360 V 402"/>
+<rect x="748" y="352" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="352" width="8" height="8" fill="#111820"/>
+<rect x="748" y="402" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="402" width="8" height="8" fill="#111820"/>
+<rect x="753" y="429" width="300" height="58" fill="#0d1519" opacity=".55"/>
+<rect class="art" x="748" y="424" width="300" height="58" rx="2" fill="#e6e4dd"/>
+<path class="thin" d="M 758 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 767 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 776 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 785 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 794 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 803 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 812 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 821 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 830 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 839 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 848 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 857 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 866 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 875 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 884 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 893 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 902 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 911 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 920 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 929 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 938 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 947 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 956 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 965 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 974 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 983 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 992 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 1001 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 1010 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 1019 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 1028 429 V 477" stroke="#8d989b"/>
+<path class="thin" d="M 752 428 H 1044 M 752 478 H 1044"/>
+<rect x="1028" y="429" width="15" height="48" fill="url(#dark)" stroke="#111820" stroke-width="1.2"/>
+<path class="thin" d="M 1033 432 V 474"/>
+<rect x="748" y="424" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="424" width="8" height="8" fill="#111820"/>
+<rect x="748" y="474" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="474" width="8" height="8" fill="#111820"/>
+<rect x="753" y="501" width="300" height="58" fill="#0d1519" opacity=".55"/>
+<rect class="art" x="748" y="496" width="300" height="58" rx="2" fill="#f2f1ec"/>
+<path class="thin" d="M 758 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 767 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 776 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 785 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 794 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 803 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 812 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 821 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 830 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 839 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 848 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 857 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 866 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 875 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 884 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 893 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 902 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 911 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 920 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 929 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 938 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 947 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 956 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 965 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 974 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 983 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 992 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 1001 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 1010 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 1019 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 1028 501 V 549" stroke="#8d989b"/>
+<path class="thin" d="M 752 500 H 1044 M 752 550 H 1044"/>
+<rect x="1028" y="501" width="15" height="48" fill="url(#dark)" stroke="#111820" stroke-width="1.2"/>
+<path class="thin" d="M 1033 504 V 546"/>
+<rect x="748" y="496" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="496" width="8" height="8" fill="#111820"/>
+<rect x="748" y="546" width="8" height="8" fill="#111820"/>
+<rect x="1040" y="546" width="8" height="8" fill="#111820"/>
+<path d="M 888 588 H 888 V 620" class="leader"/>
+<text x="748" y="652" class="lab">SIDE VIEW · two-high stack (2.6 m each)</text>
+<rect class="art" x="748" y="666" width="300" height="52"/>
+<path class="thin" d="M 757 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 766 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 775 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 784 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 793 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 802 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 811 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 820 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 829 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 838 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 847 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 856 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 865 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 874 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 883 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 892 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 901 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 910 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 919 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 928 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 937 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 946 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 955 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 964 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 973 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 982 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 991 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 1000 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 1009 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 1018 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 1027 671 V 713" stroke="#8d989b"/>
+<path class="thin" d="M 1036 671 V 713" stroke="#8d989b"/>
+<rect x="752" y="670" width="8" height="8" fill="#111820"/>
+<rect x="1036" y="670" width="8" height="8" fill="#111820"/>
+<rect x="752" y="706" width="8" height="8" fill="#111820"/>
+<rect x="1036" y="706" width="8" height="8" fill="#111820"/>
+<rect class="art" x="748" y="722" width="300" height="52"/>
+<path class="thin" d="M 757 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 766 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 775 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 784 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 793 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 802 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 811 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 820 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 829 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 838 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 847 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 856 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 865 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 874 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 883 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 892 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 901 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 910 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 919 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 928 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 937 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 946 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 955 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 964 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 973 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 982 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 991 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 1000 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 1009 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 1018 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 1027 727 V 769" stroke="#8d989b"/>
+<path class="thin" d="M 1036 727 V 769" stroke="#8d989b"/>
+<rect x="752" y="726" width="8" height="8" fill="#111820"/>
+<rect x="1036" y="726" width="8" height="8" fill="#111820"/>
+<rect x="752" y="762" width="8" height="8" fill="#111820"/>
+<rect x="1036" y="762" width="8" height="8" fill="#111820"/>
+<path d="M 893 718 V 724" stroke="#67d3ea" stroke-width="2"/>
+<text x="906" y="722" class="note">twistlocks</text>
+<text x="748" y="822" class="lab">COLOUR SWATCHES (top-down tint)</text>
+<rect x="748" y="840" width="120" height="40" fill="#3f6079" stroke="#0d1519" stroke-width="2"/>
+<text x="750" y="896" class="note">BLUE</text>
+<rect x="888" y="840" width="120" height="40" fill="#8d4c46" stroke="#0d1519" stroke-width="2"/>
+<text x="890" y="896" class="note">RED</text>
+<rect x="1028" y="840" width="120" height="40" fill="#4a6b5e" stroke="#0d1519" stroke-width="2"/>
+<text x="1030" y="896" class="note">GREEN</text>
+<rect x="748" y="898" width="120" height="40" fill="#b39a5e" stroke="#0d1519" stroke-width="2"/>
+<text x="750" y="954" class="note">SAND</text>
+<rect x="888" y="898" width="120" height="40" fill="#6a5b7a" stroke="#0d1519" stroke-width="2"/>
+<text x="890" y="954" class="note">VIOLET</text>
+<rect x="1028" y="898" width="120" height="40" fill="#8a8f96" stroke="#0d1519" stroke-width="2"/>
+<text x="1030" y="954" class="note">GREY</text>
+<text x="748" y="1010" class="lab">STACK BLOCK IN THE PLAN</text>
+<rect x="748" y="1028" width="300" height="190" fill="#202a2b" stroke="#8a9695" stroke-width="2"/>
+<rect x="756" y="1036" width="67" height="39" fill="#3f6079" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 764 1040 V 1071 M 776 1040 V 1071 M 788 1040 V 1071 M 800 1040 V 1071 M 812 1040 V 1071" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="829" y="1036" width="67" height="39" fill="#8d4c46" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 837 1040 V 1071 M 849 1040 V 1071 M 861 1040 V 1071 M 873 1040 V 1071 M 885 1040 V 1071" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="902" y="1036" width="67" height="39" fill="#4a6b5e" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 910 1040 V 1071 M 922 1040 V 1071 M 934 1040 V 1071 M 946 1040 V 1071 M 958 1040 V 1071" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="975" y="1036" width="67" height="39" fill="#b39a5e" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 983 1040 V 1071 M 995 1040 V 1071 M 1007 1040 V 1071 M 1019 1040 V 1071 M 1031 1040 V 1071" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="756" y="1081" width="67" height="39" fill="#8a8f96" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 764 1085 V 1116 M 776 1085 V 1116 M 788 1085 V 1116 M 800 1085 V 1116 M 812 1085 V 1116" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="829" y="1081" width="67" height="39" fill="#3f6079" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 837 1085 V 1116 M 849 1085 V 1116 M 861 1085 V 1116 M 873 1085 V 1116 M 885 1085 V 1116" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="902" y="1081" width="67" height="39" fill="#8d4c46" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 910 1085 V 1116 M 922 1085 V 1116 M 934 1085 V 1116 M 946 1085 V 1116 M 958 1085 V 1116" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="975" y="1081" width="67" height="39" fill="#4a6b5e" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 983 1085 V 1116 M 995 1085 V 1116 M 1007 1085 V 1116 M 1019 1085 V 1116 M 1031 1085 V 1116" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="756" y="1126" width="67" height="39" fill="#6a5b7a" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 764 1130 V 1161 M 776 1130 V 1161 M 788 1130 V 1161 M 800 1130 V 1161 M 812 1130 V 1161" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="829" y="1126" width="67" height="39" fill="#8a8f96" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 837 1130 V 1161 M 849 1130 V 1161 M 861 1130 V 1161 M 873 1130 V 1161 M 885 1130 V 1161" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="902" y="1126" width="67" height="39" fill="#3f6079" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 910 1130 V 1161 M 922 1130 V 1161 M 934 1130 V 1161 M 946 1130 V 1161 M 958 1130 V 1161" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="975" y="1126" width="67" height="39" fill="#8d4c46" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 983 1130 V 1161 M 995 1130 V 1161 M 1007 1130 V 1161 M 1019 1130 V 1161 M 1031 1130 V 1161" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="756" y="1171" width="67" height="39" fill="#b39a5e" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 764 1175 V 1206 M 776 1175 V 1206 M 788 1175 V 1206 M 800 1175 V 1206 M 812 1175 V 1206" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="829" y="1171" width="67" height="39" fill="#6a5b7a" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 837 1175 V 1206 M 849 1175 V 1206 M 861 1175 V 1206 M 873 1175 V 1206 M 885 1175 V 1206" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="902" y="1171" width="67" height="39" fill="#8a8f96" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 910 1175 V 1206 M 922 1175 V 1206 M 934 1175 V 1206 M 946 1175 V 1206 M 958 1175 V 1206" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<rect x="975" y="1171" width="67" height="39" fill="#3f6079" stroke="#0d1519" stroke-width="1.2"/>
+<path d="M 983 1175 V 1206 M 995 1175 V 1206 M 1007 1175 V 1206 M 1019 1175 V 1206 M 1031 1175 V 1206" stroke="#0d1519" stroke-width=".7" opacity=".45"/>
+<text x="748" y="1260" class="note">One block ≈ 115 × 72 m in the world; individual containers are drawn as tinted rects with 5 corrugation lines.</text>
+<text x="748" y="1290" class="note">Shadows are offset 4–5 px to read as stacked boxes from the top-down camera.</text>
+<text x="44" y="1496" class="note">Final PNGs keep the dark line work: rust hull, pale deck and deckhouse, green helipad; container swatches are baked in alongside them.</text>
+<defs><marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 Z" fill="#6cb6cb"/></marker></defs>
+</svg>

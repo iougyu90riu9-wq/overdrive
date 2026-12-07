@@ -1,0 +1,13 @@
+# dependencies
+node_modules/
+
+# logs
+*.log
+server.log
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# build output
+dist/

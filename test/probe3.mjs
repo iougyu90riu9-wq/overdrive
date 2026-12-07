@@ -1,0 +1,10 @@
+import { buildWorld, surfaceAt, zoneAt, ROADS, LAKE, VILLAGE, FIELD_BLOCKS, ORCHARD, onRoad } from '../src/data/world.js';
+const world = buildWorld();
+console.log('ROADS_V', ROADS.filter(r => r.axis === 'v').map(r => [r.at, r.from, r.to]).slice(0, 20));
+console.log('ROADS_H', ROADS.filter(r => r.axis === 'h').map(r => [r.at, r.from, r.to]).slice(0, 20));
+console.log('FIELD_BLOCKS', FIELD_BLOCKS);
+console.log('ORCHARD', ORCHARD);
+console.log('VILLAGE', VILLAGE);
+console.log('LAKE', LAKE);
+console.log('center', world.track.bounds, surfaceAt(world, 650, 250), zoneAt(world, 650, 250), onRoad(650, 250));
+console.log('trees on road:', world.trees.filter(t => onRoad(t.x, t.y, 4)).length);

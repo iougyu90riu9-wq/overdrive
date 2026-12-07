@@ -1,0 +1,499 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1300" height="800" viewBox="0 0 1300 800">
+  <defs>
+    <style>
+      .region-label { fill:#9db3c0; font:600 11px 'Segoe UI',Arial,sans-serif; letter-spacing:2.5px; }
+      .sub { fill:#708796; font:10px 'Segoe UI',Arial,sans-serif; letter-spacing:1px; }
+      .height { fill:#a89060; font:9px monospace; }
+      .coord { fill:#4a5d69; font:9px monospace; }
+      .chrome { fill:#dbe6ee; font:600 16px 'Segoe UI',Arial,sans-serif; letter-spacing:2px; }
+      .chrome-sub { fill:#78909e; font:10px 'Segoe UI',Arial,sans-serif; letter-spacing:1px; }
+      .legend { fill:#9aadb9; font:10px 'Segoe UI',Arial,sans-serif; }
+      .place { fill:#b9a98e; font:9px 'Segoe UI',Arial,sans-serif; letter-spacing:1px; }
+      .pin-label { fill:#f2f5f7; font:10px 'Segoe UI',Arial,sans-serif; paint-order:stroke; stroke:#0b0f13; stroke-width:3px; stroke-linejoin:round; }
+      .water-label { fill:#79a8bc; font:10px 'Segoe UI',Arial,sans-serif; letter-spacing:1.5px; }
+    </style>
+
+    <!-- ground textures -->
+    <pattern id="meadow" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="#1b2a1c"/>
+      <circle cx="3" cy="4" r="1.6" fill="#263a22"/>
+      <circle cx="10" cy="9" r="2" fill="#22351f"/>
+      <circle cx="12" cy="2" r="1.2" fill="#2e4328"/>
+    </pattern>
+    <pattern id="cropA" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(0)">
+      <rect width="7" height="7" fill="#43552b"/>
+      <line x1="0" y1="1.5" x2="7" y2="1.5" stroke="#728239" stroke-width="1" opacity="0.55"/>
+    </pattern>
+    <pattern id="cropB" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <rect width="8" height="8" fill="#526531"/>
+      <line x1="0" y1="2" x2="8" y2="2" stroke="#84944a" stroke-width="1" opacity="0.55"/>
+    </pattern>
+    <pattern id="cropC" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(-22)">
+      <rect width="9" height="9" fill="#777636"/>
+      <line x1="0" y1="2.5" x2="9" y2="2.5" stroke="#a99b4c" stroke-width="1" opacity="0.5"/>
+    </pattern>
+    <pattern id="cropD" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(65)">
+      <rect width="10" height="10" fill="#6b5738"/>
+      <line x1="0" y1="3" x2="10" y2="3" stroke="#9a7c4c" stroke-width="1" opacity="0.5"/>
+    </pattern>
+    <pattern id="cropE" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(12)">
+      <rect width="6" height="6" fill="#394b29"/>
+      <line x1="0" y1="1.5" x2="6" y2="1.5" stroke="#5c7040" stroke-width="1" opacity="0.5"/>
+    </pattern>
+    <pattern id="woodland" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#1f2d1c"/>
+      <circle cx="3" cy="4" r="2.6" fill="#2c3f24"/>
+      <circle cx="9" cy="9" r="3" fill="#26381f"/>
+      <circle cx="8" cy="2" r="1.8" fill="#354a29"/>
+    </pattern>
+    <pattern id="gravel" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#4a3f2e"/>
+      <circle cx="2" cy="3" r="1.2" fill="#6a5a40"/>
+      <circle cx="7" cy="7" r="1.5" fill="#5c4e37"/>
+    </pattern>
+    <pattern id="rock" width="12" height="12" patternUnits="userSpaceOnUse">
+      <rect width="12" height="12" fill="#2b2925"/>
+      <path d="M 1,9 L 5,3 L 9,8" fill="none" stroke="#48463f" stroke-width="1"/>
+      <path d="M 7,11 L 11,5" fill="none" stroke="#3a3832" stroke-width="1"/>
+    </pattern>
+    <pattern id="concrete" width="10" height="10" patternUnits="userSpaceOnUse">
+      <rect width="10" height="10" fill="#2c333b"/>
+      <path d="M 0,0 L 10,0 M 0,0 L 0,10" fill="none" stroke="#3b454f" stroke-width="0.8"/>
+    </pattern>
+    <pattern id="cobble" width="9" height="9" patternUnits="userSpaceOnUse">
+      <rect width="9" height="9" fill="#2a3034"/>
+      <circle cx="2" cy="2" r="1.4" fill="#414b52"/>
+      <circle cx="6" cy="6" r="1.5" fill="#3a444b"/>
+    </pattern>
+    <pattern id="water" width="14" height="14" patternUnits="userSpaceOnUse">
+      <rect width="14" height="14" fill="#132a37"/>
+      <path d="M 1,5 Q 4,3 7,5 M 8,11 Q 11,9 14,11" fill="none" stroke="#21465a" stroke-width="0.8"/>
+    </pattern>
+
+    <!-- reusable irregular footprints -->
+    <g id="parcelA"><polygon points="0,0 42,-4 46,40 3,44" fill="url(#cropA)" stroke="#20281a" stroke-width="0.6"/></g>
+    <g id="parcelB"><polygon points="0,0 38,3 41,38 -3,42" fill="url(#cropB)" stroke="#20281a" stroke-width="0.6"/></g>
+    <g id="parcelC"><polygon points="0,0 50,-2 47,36 4,40" fill="url(#cropC)" stroke="#20281a" stroke-width="0.6"/></g>
+    <g id="parcelD"><polygon points="0,0 30,5 34,44 -4,40" fill="url(#cropD)" stroke="#20281a" stroke-width="0.6"/></g>
+    <g id="parcelE"><polygon points="0,0 44,2 40,45 -2,42" fill="url(#cropE)" stroke="#20281a" stroke-width="0.6"/></g>
+    <g id="woodlot"><polygon points="0,0 52,-3 58,38 6,46" fill="url(#woodland)" stroke="#162015" stroke-width="0.6"/></g>
+    <g id="gravelLot"><polygon points="0,0 48,-2 52,40 4,44" fill="url(#gravel)" stroke="#241e16" stroke-width="0.6"/></g>
+    <g id="rockLot"><polygon points="0,0 36,4 40,38 -3,42" fill="url(#rock)" stroke="#1c1a17" stroke-width="0.6"/></g>
+    <g id="concreteLot"><polygon points="0,0 46,-2 50,42 3,44" fill="url(#concrete)" stroke="#1e252c" stroke-width="0.6"/></g>
+    <g id="cobbleBlock"><polygon points="0,0 42,3 45,40 -2,43" fill="url(#cobble)" stroke="#1c242a" stroke-width="0.6"/></g>
+    <g id="beltField"><polygon points="0,0 50,-3 54,40 3,44" fill="url(#cropB)" stroke="#20281a" stroke-width="0.6"/></g>
+  </defs>
+
+  <!-- ground everywhere, including the margins between named regions -->
+  <rect width="1300" height="800" fill="#0e1116"/>
+  <rect x="0" y="58" width="1300" height="708" fill="url(#meadow)"/>
+
+  <!-- coordinate grid: 1000 m = 250 px -->
+  <g stroke="#1b242b" stroke-width="1" stroke-dasharray="4 6">
+    <line x1="200" y1="58" x2="200" y2="766"/><line x1="450" y1="58" x2="450" y2="766"/>
+    <line x1="700" y1="58" x2="700" y2="766"/><line x1="950" y1="58" x2="950" y2="766"/>
+    <line x1="1200" y1="58" x2="1200" y2="766"/>
+    <line x1="0" y1="200" x2="1300" y2="200"/><line x1="0" y1="400" x2="1300" y2="400"/>
+    <line x1="0" y1="600" x2="1300" y2="600"/>
+  </g>
+  <g class="coord">
+    <text x="204" y="76">X 0</text><text x="454" y="76">X 1000</text>
+    <text x="704" y="76">X 2000</text><text x="954" y="76">X 3000</text>
+    <text x="1204" y="76">X 4000</text>
+    <text x="4" y="196">Y 0</text><text x="4" y="396">Y 800</text><text x="4" y="596">Y 1600</text>
+  </g>
+
+  <!-- region tints over the shared ground -->
+  <g stroke-width="1" stroke-dasharray="6 4">
+    <rect x="150" y="75"  width="400" height="325" fill="#26341c" opacity="0.28" stroke="#3a5133"/>
+    <rect x="0"   y="425" width="450" height="375" fill="#3a2e1e" opacity="0.32" stroke="#50412d"/>
+    <rect x="800" y="0"   width="500" height="400" fill="#232c34" opacity="0.4" stroke="#35424d"/>
+    <rect x="800" y="425" width="500" height="375" fill="#182a34" opacity="0.4" stroke="#29404c"/>
+    <rect x="450" y="400" width="350" height="400" fill="#2a321e" opacity="0.28" stroke="#3c4a30"/>
+  </g>
+
+  <!-- terrain in the unmapped margins -->
+  <g>
+    <use href="#parcelE" transform="translate(8,90) rotate(6)"/>
+    <use href="#woodlot" transform="translate(10,190) rotate(-8)"/>
+    <use href="#parcelC" transform="translate(92,110) rotate(14)"/>
+    <use href="#parcelA" transform="translate(90,230) rotate(-4)"/>
+    <use href="#parcelD" transform="translate(8,300) rotate(9)"/>
+    <use href="#parcelB" transform="translate(92,330) rotate(-12)"/>
+    <use href="#parcelB" transform="translate(560,80) rotate(7)"/>
+    <use href="#parcelA" transform="translate(620,90) rotate(-9)"/>
+    <use href="#woodlot" transform="translate(690,80) rotate(5)"/>
+    <use href="#parcelD" transform="translate(560,150) rotate(12)"/>
+    <use href="#parcelE" transform="translate(620,160) rotate(-6)"/>
+    <use href="#parcelC" transform="translate(690,150) rotate(15)"/>
+    <use href="#parcelA" transform="translate(560,220) rotate(-4)"/>
+    <use href="#parcelB" transform="translate(620,230) rotate(10)"/>
+    <use href="#parcelD" transform="translate(690,220) rotate(-11)"/>
+    <use href="#parcelE" transform="translate(560,290) rotate(6)"/>
+    <use href="#parcelC" transform="translate(620,300) rotate(-8)"/>
+    <use href="#woodlot" transform="translate(690,290) rotate(3)"/>
+  </g>
+
+  <!-- HOME COUNTRYSIDE: patchwork parcels -->
+  <g>
+    <use href="#parcelA" transform="translate(154,82) rotate(-6)"/>
+    <use href="#parcelC" transform="translate(202,86) rotate(9)"/>
+    <use href="#woodlot" transform="translate(154,126) rotate(4)"/>
+    <use href="#parcelE" transform="translate(202,130) rotate(-10)"/>
+    <use href="#parcelD" transform="translate(154,170) rotate(14)"/>
+    <use href="#parcelA" transform="translate(202,174) rotate(-3)"/>
+    <use href="#parcelC" transform="translate(154,214) rotate(7)"/>
+    <use href="#parcelB" transform="translate(202,218) rotate(-15)"/>
+    <use href="#parcelE" transform="translate(154,258) rotate(-9)"/>
+    <use href="#parcelD" transform="translate(202,262) rotate(11)"/>
+    <use href="#parcelA" transform="translate(154,302) rotate(5)"/>
+    <use href="#parcelC" transform="translate(202,306) rotate(-7)"/>
+    <use href="#parcelB" transform="translate(154,346) rotate(-12)"/>
+    <use href="#parcelE" transform="translate(202,350) rotate(8)"/>
+    <use href="#parcelA" transform="translate(326,84) rotate(-8)"/>
+    <use href="#parcelC" transform="translate(382,88) rotate(12)"/>
+    <use href="#parcelB" transform="translate(438,84) rotate(-4)"/>
+    <use href="#parcelE" transform="translate(494,90) rotate(9)"/>
+    <use href="#parcelD" transform="translate(326,138) rotate(15)"/>
+    <use href="#parcelA" transform="translate(382,142) rotate(-11)"/>
+    <use href="#woodlot" transform="translate(438,138) rotate(6)"/>
+    <use href="#parcelC" transform="translate(494,144) rotate(-6)"/>
+    <use href="#parcelB" transform="translate(326,192) rotate(3)"/>
+    <use href="#parcelE" transform="translate(382,196) rotate(-14)"/>
+    <use href="#parcelD" transform="translate(438,192) rotate(10)"/>
+    <use href="#parcelA" transform="translate(494,198) rotate(-2)"/>
+    <use href="#parcelC" transform="translate(326,246) rotate(-9)"/>
+    <use href="#parcelB" transform="translate(382,250) rotate(6)"/>
+    <use href="#parcelA" transform="translate(438,246) rotate(13)"/>
+    <use href="#parcelE" transform="translate(494,252) rotate(-7)"/>
+    <use href="#parcelE" transform="translate(326,300) rotate(11)"/>
+    <use href="#parcelD" transform="translate(382,304) rotate(-5)"/>
+    <use href="#parcelC" transform="translate(438,300) rotate(8)"/>
+    <use href="#parcelB" transform="translate(494,306) rotate(-13)"/>
+    <use href="#parcelA" transform="translate(326,354) rotate(-3)"/>
+    <use href="#parcelC" transform="translate(382,358) rotate(14)"/>
+    <use href="#parcelE" transform="translate(438,354) rotate(-10)"/>
+    <use href="#parcelD" transform="translate(494,360) rotate(4)"/>
+  </g>
+  <path d="M 292,88 C 302,112 314,142 311,178 C 308,214 323,250 316,286 C 309,322 320,356 311,392 L 297,392 C 303,356 292,322 300,286 C 308,250 293,214 295,178 C 297,142 284,112 292,88 Z"
+        fill="url(#water)" stroke="#2f5a70" stroke-width="1"/>
+  <text x="276" y="244" class="water-label" text-anchor="middle" transform="rotate(-90 276 244)">CHOMIĄŻ LAKE</text>
+
+  <!-- OLD QUARRY & PINES: gravel benches, rock cuts, forest -->
+  <g>
+    <use href="#woodlot"  transform="translate(12,440) rotate(4)"/>
+    <use href="#rockLot"  transform="translate(82,442) rotate(-6)"/>
+    <use href="#gravelLot" transform="translate(152,440) rotate(12)"/>
+    <use href="#woodlot"  transform="translate(222,444) rotate(-9)"/>
+    <use href="#rockLot"  transform="translate(292,440) rotate(5)"/>
+    <use href="#woodlot"  transform="translate(362,442) rotate(-3)"/>
+    <use href="#gravelLot" transform="translate(12,500) rotate(8)"/>
+    <use href="#rockLot"  transform="translate(82,502) rotate(-11)"/>
+    <use href="#woodlot"  transform="translate(152,500) rotate(6)"/>
+    <use href="#gravelLot" transform="translate(222,504) rotate(-4)"/>
+    <use href="#rockLot"  transform="translate(292,500) rotate(13)"/>
+    <use href="#woodlot"  transform="translate(362,502) rotate(-7)"/>
+    <use href="#woodlot"  transform="translate(12,560) rotate(-5)"/>
+    <use href="#gravelLot" transform="translate(82,562) rotate(9)"/>
+    <use href="#rockLot"  transform="translate(152,560) rotate(-12)"/>
+    <use href="#woodlot"  transform="translate(222,564) rotate(3)"/>
+    <use href="#gravelLot" transform="translate(292,560) rotate(-8)"/>
+    <use href="#rockLot"  transform="translate(362,562) rotate(10)"/>
+    <use href="#rockLot"  transform="translate(12,620) rotate(6)"/>
+    <use href="#woodlot"  transform="translate(82,622) rotate(-4)"/>
+    <use href="#gravelLot" transform="translate(152,620) rotate(11)"/>
+    <use href="#rockLot"  transform="translate(222,624) rotate(-9)"/>
+    <use href="#woodlot"  transform="translate(292,620) rotate(5)"/>
+    <use href="#gravelLot" transform="translate(362,622) rotate(-13)"/>
+    <use href="#woodlot"  transform="translate(12,680) rotate(8)"/>
+    <use href="#gravelLot" transform="translate(82,682) rotate(-6)"/>
+    <use href="#rockLot"  transform="translate(152,680) rotate(4)"/>
+    <use href="#woodlot"  transform="translate(222,684) rotate(-10)"/>
+    <use href="#gravelLot" transform="translate(292,680) rotate(12)"/>
+    <use href="#rockLot"  transform="translate(362,682) rotate(-3)"/>
+    <use href="#gravelLot" transform="translate(12,740) rotate(-7)"/>
+    <use href="#woodlot"  transform="translate(82,742) rotate(5)"/>
+    <use href="#rockLot"  transform="translate(152,740) rotate(-11)"/>
+    <use href="#gravelLot" transform="translate(222,744) rotate(9)"/>
+    <use href="#woodlot"  transform="translate(292,740) rotate(-4)"/>
+    <use href="#rockLot"  transform="translate(362,742) rotate(7)"/>
+    <path d="M 118,600 Q 158,578 202,608 Q 224,640 182,668 Q 128,662 118,600 Z" fill="#3a2c1e" opacity="0.92"/>
+    <path d="M 320,690 Q 356,672 388,700 Q 398,730 360,744 Q 322,732 320,690 Z" fill="#3a2c1e" opacity="0.85"/>
+  </g>
+
+  <!-- TRANSITION BELT: farmland and dirt -->
+  <g>
+    <use href="#beltField" transform="translate(462,412) rotate(-8)"/>
+    <use href="#parcelC"   transform="translate(522,416) rotate(11)"/>
+    <use href="#parcelA"   transform="translate(582,412) rotate(-5)"/>
+    <use href="#woodlot"   transform="translate(642,414) rotate(7)"/>
+    <use href="#parcelE"   transform="translate(702,412) rotate(-12)"/>
+    <use href="#beltField" transform="translate(762,416) rotate(4)"/>
+    <use href="#parcelD"   transform="translate(462,472) rotate(14)"/>
+    <use href="#beltField" transform="translate(522,476) rotate(-9)"/>
+    <use href="#parcelB"   transform="translate(582,472) rotate(6)"/>
+    <use href="#parcelA"   transform="translate(642,476) rotate(-13)"/>
+    <use href="#beltField" transform="translate(702,472) rotate(10)"/>
+    <use href="#parcelE"   transform="translate(762,476) rotate(-3)"/>
+    <use href="#beltField" transform="translate(462,532) rotate(-6)"/>
+    <use href="#parcelE"   transform="translate(522,536) rotate(12)"/>
+    <use href="#parcelD"   transform="translate(582,532) rotate(-10)"/>
+    <use href="#beltField" transform="translate(642,536) rotate(5)"/>
+    <use href="#parcelB"   transform="translate(702,532) rotate(-14)"/>
+    <use href="#woodlot"   transform="translate(762,536) rotate(8)"/>
+    <use href="#parcelC"   transform="translate(462,592) rotate(9)"/>
+    <use href="#beltField" transform="translate(522,596) rotate(-4)"/>
+    <use href="#parcelA"   transform="translate(582,592) rotate(15)"/>
+    <use href="#parcelE"   transform="translate(642,596) rotate(-8)"/>
+    <use href="#beltField" transform="translate(702,592) rotate(3)"/>
+    <use href="#parcelD"   transform="translate(762,596) rotate(-11)"/>
+    <use href="#beltField" transform="translate(462,652) rotate(7)"/>
+    <use href="#parcelB"   transform="translate(522,656) rotate(-13)"/>
+    <use href="#beltField" transform="translate(582,652) rotate(4)"/>
+    <use href="#parcelC"   transform="translate(642,656) rotate(-9)"/>
+    <use href="#parcelA"   transform="translate(702,652) rotate(12)"/>
+    <use href="#beltField" transform="translate(762,656) rotate(-5)"/>
+    <use href="#parcelE"   transform="translate(462,712) rotate(-10)"/>
+    <use href="#beltField" transform="translate(522,716) rotate(6)"/>
+    <use href="#parcelD"   transform="translate(582,712) rotate(-7)"/>
+    <use href="#beltField" transform="translate(642,716) rotate(11)"/>
+    <use href="#parcelB"   transform="translate(702,712) rotate(-4)"/>
+    <use href="#parcelA"   transform="translate(762,716) rotate(9)"/>
+  </g>
+
+  <!-- INDUSTRIAL ESTATE: concrete pads and warehouse roofs -->
+  <g>
+    <use href="#concreteLot" transform="translate(812,80) rotate(-3)"/>
+    <use href="#concreteLot" transform="translate(882,80) rotate(2)"/>
+    <use href="#concreteLot" transform="translate(952,80) rotate(-1)"/>
+    <use href="#concreteLot" transform="translate(1022,80) rotate(4)"/>
+    <use href="#concreteLot" transform="translate(1092,80) rotate(-2)"/>
+    <use href="#concreteLot" transform="translate(1162,80) rotate(3)"/>
+    <use href="#concreteLot" transform="translate(1232,80) rotate(-4)"/>
+    <use href="#concreteLot" transform="translate(812,150) rotate(2)"/>
+    <use href="#concreteLot" transform="translate(882,150) rotate(-3)"/>
+    <use href="#concreteLot" transform="translate(952,150) rotate(1)"/>
+    <use href="#concreteLot" transform="translate(1022,150) rotate(-4)"/>
+    <use href="#concreteLot" transform="translate(1092,150) rotate(3)"/>
+    <use href="#concreteLot" transform="translate(1162,150) rotate(-1)"/>
+    <use href="#concreteLot" transform="translate(1232,150) rotate(2)"/>
+    <use href="#concreteLot" transform="translate(812,220) rotate(-2)"/>
+    <use href="#concreteLot" transform="translate(882,220) rotate(4)"/>
+    <use href="#concreteLot" transform="translate(952,220) rotate(-3)"/>
+    <use href="#concreteLot" transform="translate(1022,220) rotate(1)"/>
+    <use href="#concreteLot" transform="translate(1092,220) rotate(-4)"/>
+    <use href="#concreteLot" transform="translate(1162,220) rotate(2)"/>
+    <use href="#concreteLot" transform="translate(1232,220) rotate(-1)"/>
+    <use href="#concreteLot" transform="translate(812,290) rotate(3)"/>
+    <use href="#concreteLot" transform="translate(882,290) rotate(-2)"/>
+    <use href="#concreteLot" transform="translate(952,290) rotate(4)"/>
+    <use href="#concreteLot" transform="translate(1022,290) rotate(-3)"/>
+    <use href="#concreteLot" transform="translate(1092,290) rotate(1)"/>
+    <use href="#concreteLot" transform="translate(1162,290) rotate(-4)"/>
+    <use href="#concreteLot" transform="translate(1232,290) rotate(2)"/>
+  </g>
+  <g fill="#4d5862" stroke="#242c33" stroke-width="0.6">
+    <rect x="900" y="100" width="46" height="24"/><rect x="990" y="170" width="52" height="22"/>
+    <rect x="1120" y="100" width="44" height="26"/><rect x="1190" y="240" width="50" height="22"/>
+    <rect x="830" y="240" width="40" height="24"/><rect x="1050" y="310" width="48" height="22"/>
+  </g>
+  <g fill="#6b5860" stroke="#2a2328" stroke-width="0.4">
+    <rect x="1032" y="202" width="9" height="6"/><rect x="1043" y="202" width="9" height="6"/>
+    <rect x="1054" y="202" width="9" height="6"/><rect x="1032" y="210" width="9" height="6"/>
+    <rect x="1043" y="210" width="9" height="6"/><rect x="1054" y="210" width="9" height="6"/>
+    <rect x="1032" y="218" width="9" height="6"/><rect x="1043" y="218" width="9" height="6"/>
+  </g>
+
+  <!-- HARBOUR TOWN: cobbled blocks, quays, warehouses -->
+  <g>
+    <use href="#cobbleBlock" transform="translate(812,440) rotate(-4)"/>
+    <use href="#cobbleBlock" transform="translate(872,440) rotate(6)"/>
+    <use href="#cobbleBlock" transform="translate(932,440) rotate(-2)"/>
+    <use href="#cobbleBlock" transform="translate(992,440) rotate(9)"/>
+    <use href="#cobbleBlock" transform="translate(1052,440) rotate(-7)"/>
+    <use href="#cobbleBlock" transform="translate(1112,440) rotate(3)"/>
+    <use href="#cobbleBlock" transform="translate(1172,440) rotate(-5)"/>
+    <use href="#cobbleBlock" transform="translate(812,500) rotate(5)"/>
+    <use href="#cobbleBlock" transform="translate(872,500) rotate(-9)"/>
+    <use href="#cobbleBlock" transform="translate(932,500) rotate(2)"/>
+    <use href="#cobbleBlock" transform="translate(992,500) rotate(-6)"/>
+    <use href="#cobbleBlock" transform="translate(1052,500) rotate(8)"/>
+    <use href="#cobbleBlock" transform="translate(1112,500) rotate(-3)"/>
+    <use href="#cobbleBlock" transform="translate(1172,500) rotate(4)"/>
+    <use href="#cobbleBlock" transform="translate(812,560) rotate(-7)"/>
+    <use href="#cobbleBlock" transform="translate(872,560) rotate(3)"/>
+    <use href="#cobbleBlock" transform="translate(932,560) rotate(-5)"/>
+    <use href="#cobbleBlock" transform="translate(992,560) rotate(9)"/>
+    <use href="#cobbleBlock" transform="translate(1052,560) rotate(-2)"/>
+    <use href="#cobbleBlock" transform="translate(1112,560) rotate(6)"/>
+    <use href="#cobbleBlock" transform="translate(1172,560) rotate(-8)"/>
+    <use href="#cobbleBlock" transform="translate(812,620) rotate(4)"/>
+    <use href="#cobbleBlock" transform="translate(872,620) rotate(-6)"/>
+    <use href="#cobbleBlock" transform="translate(932,620) rotate(8)"/>
+    <use href="#cobbleBlock" transform="translate(992,620) rotate(-4)"/>
+    <use href="#cobbleBlock" transform="translate(1052,620) rotate(2)"/>
+    <use href="#cobbleBlock" transform="translate(1112,620) rotate(-9)"/>
+    <use href="#cobbleBlock" transform="translate(1172,620) rotate(5)"/>
+    <use href="#cobbleBlock" transform="translate(812,680) rotate(-3)"/>
+    <use href="#cobbleBlock" transform="translate(872,680) rotate(7)"/>
+    <use href="#cobbleBlock" transform="translate(932,680) rotate(-8)"/>
+    <use href="#cobbleBlock" transform="translate(992,680) rotate(3)"/>
+    <use href="#cobbleBlock" transform="translate(1052,680) rotate(-5)"/>
+    <use href="#cobbleBlock" transform="translate(1112,680) rotate(9)"/>
+    <use href="#cobbleBlock" transform="translate(1172,680) rotate(-2)"/>
+    <use href="#cobbleBlock" transform="translate(812,740) rotate(6)"/>
+    <use href="#cobbleBlock" transform="translate(872,740) rotate(-4)"/>
+    <use href="#cobbleBlock" transform="translate(932,740) rotate(2)"/>
+    <use href="#cobbleBlock" transform="translate(992,740) rotate(-7)"/>
+    <use href="#cobbleBlock" transform="translate(1052,740) rotate(5)"/>
+    <use href="#cobbleBlock" transform="translate(1112,740) rotate(-3)"/>
+    <use href="#cobbleBlock" transform="translate(1172,740) rotate(8)"/>
+  </g>
+  <path d="M 1240,425 L 1300,425 L 1300,800 L 1240,800 Z" fill="url(#water)" stroke="#29404c"/>
+  <g fill="#6b6252" stroke="#2c2a24" stroke-width="0.6">
+    <rect x="1208" y="532" width="92" height="9"/><rect x="1198" y="636" width="102" height="10"/>
+    <rect x="1214" y="726" width="86" height="9"/>
+    <rect x="1160" y="470" width="44" height="22"/><rect x="1080" y="600" width="48" height="22"/>
+  </g>
+  <g stroke="#7d8790" stroke-width="1.5" fill="none">
+    <path d="M 1246,526 L 1246,470 L 1218,470 M 1240,630 L 1240,568 L 1206,568"/>
+  </g>
+
+  <!-- terrain contours over the filled ground -->
+  <g fill="none" stroke="#6b5a3f" stroke-width="1" stroke-dasharray="4 4" opacity="0.75">
+    <ellipse cx="150" cy="600" rx="95" ry="65"/><ellipse cx="150" cy="600" rx="70" ry="48"/>
+    <ellipse cx="150" cy="600" rx="45" ry="30"/><ellipse cx="300" cy="690" rx="60" ry="40"/>
+  </g>
+  <g fill="none" stroke="#4a5a3f" stroke-width="1" stroke-dasharray="4 4" opacity="0.7">
+    <ellipse cx="250" cy="120" rx="130" ry="55"/><ellipse cx="250" cy="120" rx="95" ry="40"/>
+    <ellipse cx="250" cy="120" rx="60" ry="25"/>
+  </g>
+  <g class="height">
+    <text x="170" y="610">+120 m</text><text x="305" y="665">+80 m</text>
+    <text x="400" y="715">+40 m</text><text x="260" y="110">+60 m</text>
+    <text x="900" y="352">ESTATE +15 m</text><text x="900" y="762">HARBOUR +2 m</text>
+  </g>
+
+  <!-- roads: local lanes first, then the primary network -->
+  <g fill="none" stroke="#2b2a20" stroke-width="3.4" opacity="0.9">
+    <path d="M 150,232 C 182,222 218,250 236,286 C 250,318 244,352 262,398"/>
+    <path d="M 334,96 C 360,140 344,186 372,224 C 400,262 386,320 414,398"/>
+    <path d="M 150,140 C 210,128 250,160 280,150"/><path d="M 322,152 C 372,142 440,168 550,150"/>
+    <path d="M 150,372 C 210,360 250,388 278,378"/><path d="M 324,382 C 390,370 470,392 550,376"/>
+  </g>
+  <g fill="none" stroke="#9c8c6b" stroke-width="1.3" opacity="0.9">
+    <path d="M 150,232 C 182,222 218,250 236,286 C 250,318 244,352 262,398"/>
+    <path d="M 334,96 C 360,140 344,186 372,224 C 400,262 386,320 414,398"/>
+    <path d="M 150,140 C 210,128 250,160 280,150"/><path d="M 322,152 C 372,142 440,168 550,150"/>
+    <path d="M 150,372 C 210,360 250,388 278,378"/><path d="M 324,382 C 390,370 470,392 550,376"/>
+  </g>
+  <g fill="none" stroke="#8a6f4e" stroke-width="3">
+    <path d="M 125,350 Q 60,430 75,500 Q 100,560 150,575 Q 220,590 50,675 Q 20,700 250,725"/>
+    <path d="M 200,275 Q 230,400 300,470 Q 380,560 320,640"/>
+  </g>
+  <g fill="none" stroke="#7a6347" stroke-width="2" stroke-dasharray="6 4">
+    <path d="M 275,350 Q 330,400 375,450 Q 420,500 500,520"/><path d="M 500,500 Q 620,540 800,600"/>
+    <path d="M 700,410 Q 760,470 850,520"/><path d="M 575,425 Q 620,600 700,760"/>
+  </g>
+  <g stroke="#4f5c68" stroke-width="2">
+    <line x1="950" y1="5" x2="950" y2="395"/><line x1="1050" y1="5" x2="1050" y2="395"/>
+    <line x1="1150" y1="5" x2="1150" y2="395"/><line x1="1250" y1="5" x2="1250" y2="395"/>
+    <line x1="812" y1="50" x2="1288" y2="50"/><line x1="812" y1="150" x2="1288" y2="150"/>
+    <line x1="812" y1="250" x2="1288" y2="250"/><line x1="812" y1="350" x2="1288" y2="350"/>
+  </g>
+  <g fill="none" stroke="#788794" stroke-width="3">
+    <path d="M 850,0 L 850,800"/><path d="M 550,400 L 1300,400"/>
+  </g>
+  <g fill="none" stroke="#8b949c" stroke-width="1.4" stroke-dasharray="3 3">
+    <path d="M 812,520 L 950,560 L 1080,530 L 1290,580"/>
+    <path d="M 900,470 L 920,765"/><path d="M 1000,470 L 1000,765"/>
+    <path d="M 1100,470 L 1120,765"/><path d="M 850,700 L 1000,720 L 1150,690 L 1240,720"/>
+  </g>
+  <path d="M 0,390 L 135,386 L 245,372 L 350,406 L 460,402 L 575,390 L 700,410 L 850,440 L 1000,450 L 1150,425 L 1300,415"
+        fill="none" stroke="#26313a" stroke-width="9" stroke-linejoin="round"/>
+  <path d="M 0,390 L 135,386 L 245,372 L 350,406 L 460,402 L 575,390 L 700,410 L 850,440 L 1000,450 L 1150,425 L 1300,415"
+        fill="none" stroke="#aab6c2" stroke-width="5" stroke-linejoin="round"/>
+  <g fill="#dbe6ee">
+    <rect x="347" y="403" width="7" height="7" transform="rotate(45 350.5 406.5)"/>
+    <rect x="497" y="399" width="7" height="7" transform="rotate(45 500.5 402.5)"/>
+    <rect x="847" y="437" width="7" height="7" transform="rotate(45 850.5 440.5)"/>
+    <rect x="1097" y="427" width="7" height="7" transform="rotate(45 1100.5 430.5)"/>
+  </g>
+  <path d="M 215,238 C 215,220 245,215 255,230 C 265,245 250,260 235,258 C 220,256 210,250 215,238 Z"
+        fill="none" stroke="#d8b26a" stroke-width="3"/>
+  <line x1="234" y1="217" x2="232" y2="228" stroke="#f1e7d0" stroke-width="2"/>
+  <text x="248" y="207" fill="#d8b26a" font-family="Segoe UI,Arial,sans-serif" font-size="10" text-anchor="middle">TEST RING</text>
+
+  <!-- hamlets -->
+  <g fill="#6b5b48" stroke="#241d17" stroke-width="0.5">
+    <rect x="150" y="196" width="7" height="5"/><rect x="160" y="202" width="6" height="5"/>
+    <rect x="152" y="208" width="8" height="5"/>
+    <rect x="424" y="182" width="7" height="5"/><rect x="434" y="186" width="6" height="5"/>
+    <rect x="428" y="194" width="8" height="5"/>
+    <rect x="462" y="326" width="7" height="5"/><rect x="472" y="330" width="6" height="5"/>
+    <rect x="466" y="338" width="8" height="5"/>
+    <rect x="240" y="344" width="7" height="5"/><rect x="250" y="348" width="6" height="5"/>
+  </g>
+  <g class="place">
+    <text x="148" y="190">LASKI MAŁE</text><text x="420" y="176">STARA WIEŚ</text>
+    <text x="460" y="320">LASKI WIELKIE</text><text x="238" y="338">CHOMIĄŻA</text>
+  </g>
+
+  <!-- named place pins -->
+  <g>
+    <circle cx="320" cy="380" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="330" y="383">WINDMILL</text>
+    <circle cx="405" cy="307" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="415" y="310">CHURCH</text>
+    <circle cx="575" cy="275" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="585" y="278">FUEL</text>
+    <circle cx="150" cy="625" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="160" y="628">QUARRY PIT</text>
+    <circle cx="250" cy="700" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="260" y="703">PINE WOODS</text>
+    <circle cx="1050" cy="225" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="1060" y="228">CONTAINER YARD</text>
+    <circle cx="1175" cy="300" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="1185" y="303">WORKS</text>
+    <circle cx="950" cy="575" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="960" y="578">DOCKS</text>
+    <circle cx="1200" cy="700" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="1210" y="703">FERRY TERMINAL</text>
+    <circle cx="1075" cy="650" r="5.5" fill="#c0357d" stroke="#ffffff" stroke-width="1.4"/><text class="pin-label" x="1085" y="653">MARKET SQUARE</text>
+  </g>
+
+  <!-- region names -->
+  <g>
+    <text class="region-label" x="160" y="95">HOME COUNTRYSIDE</text>
+    <text class="sub" x="160" y="110">patchwork fields · long lake · hamlets · winding lanes</text>
+    <text class="region-label" x="12" y="442">OLD QUARRY &amp; PINES</text>
+    <text class="sub" x="12" y="457">gravel benches · rock cuts · mud pits · +120 m</text>
+    <text class="region-label" x="812" y="18">INDUSTRIAL ESTATE</text>
+    <text class="sub" x="812" y="33">concrete pads · warehouses · container yard · +15 m</text>
+    <text class="region-label" x="812" y="442">HARBOUR TOWN</text>
+    <text class="sub" x="812" y="457">cobbled blocks · quays · cranes · +2 m</text>
+    <text class="region-label" x="462" y="417">TRANSITION BELT</text>
+    <text class="sub" x="462" y="432">farmland · dirt links · highway bypass</text>
+  </g>
+
+  <!-- map chrome: title, north arrow, scale -->
+  <rect x="0" y="0" width="1300" height="58" fill="#0b0f13" opacity="0.94"/>
+  <line x1="0" y1="58" x2="1300" y2="58" stroke="#26313a"/>
+  <text class="chrome" x="20" y="26">OVERDRIVE — WORLD EXPANSION CONCEPT</text>
+  <text class="chrome-sub" x="20" y="45">5.2 × 3.2 km · dark vector map UI · aerial-inspired terrain everywhere · physical elevation</text>
+  <g>
+    <polygon points="1235,12 1241,34 1235,28 1229,34" fill="#dbe6ee"/>
+    <text x="1235" y="46" fill="#78909e" font-family="Segoe UI,Arial,sans-serif" font-size="9" text-anchor="middle">N</text>
+  </g>
+  <g stroke="#78909e" stroke-width="1">
+    <line x1="1040" y1="40" x2="1165" y2="40"/>
+    <line x1="1040" y1="36" x2="1040" y2="44"/><line x1="1102.5" y1="37" x2="1102.5" y2="43"/><line x1="1165" y1="36" x2="1165" y2="44"/>
+  </g>
+  <text class="chrome-sub" x="1102.5" y="55" text-anchor="middle">500 m</text>
+
+  <!-- legend -->
+  <rect x="0" y="766" width="1300" height="34" fill="#0b0f13" opacity="0.94"/>
+  <line x1="0" y1="766" x2="1300" y2="766" stroke="#26313a"/>
+  <g>
+    <line x1="20" y1="783" x2="40" y2="783" stroke="#aab6c2" stroke-width="5"/><text class="legend" x="46" y="786">HIGHWAY</text>
+    <line x1="170" y1="783" x2="190" y2="783" stroke="#48545f" stroke-width="2"/><text class="legend" x="196" y="786">PRIMARY</text>
+    <line x1="310" y1="783" x2="330" y2="783" stroke="#8a6f4e" stroke-width="3" stroke-dasharray="5 3"/><text class="legend" x="336" y="786">GRAVEL / DIRT</text>
+    <line x1="500" y1="783" x2="520" y2="783" stroke="#8b949c" stroke-width="2" stroke-dasharray="3 3"/><text class="legend" x="526" y="786">COBBLE</text>
+    <line x1="630" y1="783" x2="650" y2="783" stroke="#d8b26a" stroke-width="3"/><text class="legend" x="656" y="786">TEST RING</text>
+    <rect x="780" y="779" width="14" height="9" fill="#526531"/><text class="legend" x="800" y="786">FIELD PARCEL</text>
+    <rect x="900" y="779" width="14" height="9" fill="#2c333b"/><text class="legend" x="920" y="786">CONCRETE</text>
+    <ellipse cx="1030" cy="783" rx="9" ry="5" fill="#132a37" stroke="#2f5a70"/><text class="legend" x="1044" y="786">WATER</text>
+    <circle cx="1150" cy="783" r="4" fill="#c0357d" stroke="#fff"/><text class="legend" x="1160" y="786">POINT OF INTEREST</text>
+  </g>
+</svg>
