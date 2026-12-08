@@ -39,6 +39,7 @@
     "day-night": "node test/day-night.mjs",
     "weather": "node test/weather.mjs",
     "weather:audio": "node test/weather-audio.mjs",
+    "water": "node test/water.mjs",
     "shadows": "node test/light-shadows.mjs",
     "career": "node test/career.mjs",
     "barns": "node test/barns.mjs",

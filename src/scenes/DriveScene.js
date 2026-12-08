@@ -61,6 +61,9 @@ import {
   HATCHES, hatchAt, CRANES, BULK, PARKING,
 } from '../data/port.js';
 import {
+  waterAt, waterDepth, wakeInterval, sprayRate,
+} from '../data/water.js';
+import {
   DAY_SECONDS, START_HOUR, sampleDayNight, advanceHour, clockText,
 } from '../data/dayNight.js';
 import {
@@ -92,6 +95,11 @@ const RESTITUTION = 0.35;
 // twists the car; a square-on one transfers speed without spinning it.
 const CONTACT_YAW = 0.06;
 const MAX_FX = 64;
+// Water effects are pooled like the impact specks: a long drift through the
+// harbour cannot grow the scene graph.
+const MAX_RAIN_RINGS = 28;
+const MAX_WAKES = 48;
+const MAX_SPRAY = 96;
 
 // Top-down height is faked by lifting the car sprite on screen and leaving a
 // shadow on the surface below. 0.7 px of lift per px of height keeps a 5 m
@@ -408,6 +416,16 @@ export class DriveScene extends Phaser.Scene {
     this.floodNoted = false;
     this.exhaustPuffs = [];
     this.exhaustTimer = 0;
+    // Water-surface state is rebuilt here so a second drive starts clean.
+    this.rainRings = Array.from({ length: MAX_RAIN_RINGS }, () => ({
+      x: 0, y: 0, age: 1, ttl: 1, max: 1,
+    }));
+    this.wakes = [];
+    this.spray = [];
+    this.rainTimer = 0;
+    this.wakeTimer = 0;
+    this.sprayTimer = 0;
+    this._waterBody = null;
     // The engine is off until the driver holds Y long enough to crank it.
 
 
@@ -439,6 +457,7 @@ export class DriveScene extends Phaser.Scene {
     this.drawRoads();
     this.drawAirfieldDetail();
     this.drawPortDetail();
+    this.buildWaterLayer();
     this.drawPlanes();
     this.tow = createTowState();
     // Fixed depth tier per deck, ordered by height. A lower road must never
@@ -957,6 +976,292 @@ export class DriveScene extends Phaser.Scene {
       c.lineBetween(x, y, (crane.x + 32) * S, y);
       c.fillStyle(0xd0b45e, 1);
       c.fillRect((crane.x + 22) * S, y - 6 * S, 10 * S, 12 * S);
+    }
+  }
+
+  // ---------- water ----------
+
+  // A separate low layer for moving surface detail. The static lake and basin
+  // fills are baked in drawWorld()/drawPortDetail(); this layer adds the motion
+  // that makes them read as water: shore swells, wind glints, rain rings, a
+  // vehicle wake and spray. It sits below the road layer, so a causeway or quay
+  // still paints over the water, and below the car, so a wake never hides it.
+  buildWaterLayer() {
+    this.waterG = this.add.graphics().setDepth(0.18);
+    this.waterFxG = this.add.graphics().setDepth(4.8);
+  }
+
+  viewBounds(pad = 8) {
+    // The camera scroll is in screen pixels; the water queries and the effect
+    // pools are in world metres. Convert once here so every culling test below
+    // speaks the same units.
+    const cam = this.cameras.main;
+    const halfW = cam.width / (2 * cam.zoom * PPM) + pad;
+    const halfH = cam.height / (2 * cam.zoom * PPM) + pad;
+    const cx = (cam.scrollX + cam.width / 2) / PPM;
+    const cy = (cam.scrollY + cam.height / 2) / PPM;
+    return { minX: cx - halfW, minY: cy - halfH, maxX: cx + halfW, maxY: cy + halfH };
+  }
+
+  // Advance and draw the whole water layer for one frame. `actor` is the player
+  // car or the walker; it is optional so the surface still animates when no one
+  // is moving (and so a future menu can call this with null).
+  updateWater(dt, time, actor = null) {
+    const g = this.waterG;
+    if (!g) return;
+    g.clear();
+    this.waterFxG.clear();
+    const view = this.viewBounds();
+    const lakeVisible = view.maxX > LAKE.cx - LAKE.rx && view.minX < LAKE.cx + LAKE.rx
+      && view.maxY > LAKE.cy - LAKE.ry && view.minY < LAKE.cy + LAKE.ry;
+    const harbourVisible = view.maxX > PORT_WATER.minX && view.minX < PORT_WATER.maxX
+      && view.maxY > PORT_WATER.minY && view.minY < PORT_WATER.maxY;
+    const t = time * 0.001;
+    if (lakeVisible) this.drawLakeWater(g, t);
+    if (harbourVisible) this.drawHarbourWater(g, t);
+    if (actor) this.emitWaterFx(dt, actor);
+    this.stepRainRings(dt, view, lakeVisible, harbourVisible);
+    this.stepWakes(dt, view);
+    this.stepSpray(dt, view);
+  }
+
+  drawLakeWater(g, t) {
+    const S = PPM, lx = LAKE.cx * S, ly = LAKE.cy * S;
+    // Slow swells roll out from the middle and fade at the shore.
+    for (let k = 0; k < 3; k++) {
+      const ph = (t * 0.07 + k / 3) % 1;
+      const scale = 0.22 + ph * 0.72;
+      g.lineStyle(1.2, 0xadd0d6, 0.16 * (1 - ph));
+      g.strokeEllipse(lx, ly, LAKE.rx * 2 * scale * S, LAKE.ry * 2 * scale * S);
+    }
+    // Wind glints, hashed so they stay put instead of boiling frame to frame.
+    for (let i = 0; i < 26; i++) {
+      const a = hash01(i, 11) * Math.PI * 2;
+      const r = Math.sqrt(hash01(i, 12)) * 0.84;
+      const x = (LAKE.cx + Math.cos(a) * LAKE.rx * r) * S;
+      const y = (LAKE.cy + Math.sin(a) * LAKE.ry * r) * S;
+      const ph = t * (0.35 + hash01(i, 13) * 0.35) + hash01(i, 14) * Math.PI * 2;
+      const alpha = Math.max(0, Math.sin(ph)) * (0.13 + hash01(i, 15) * 0.2);
+      if (alpha < 0.03) continue;
+      const len = (1.0 + hash01(i, 16) * 2.2) * S;
+      const drift = Math.sin(t * 0.25 + hash01(i, 17) * Math.PI * 2) * 1.4 * S;
+      g.lineStyle(0.9, 0xd8edf2, alpha);
+      g.lineBetween(x - len / 2 + drift, y, x + len / 2 + drift, y);
+    }
+    // A wet shoreline: one clean ring and a broken one just inside it.
+    g.lineStyle(0.9, 0xd7e7e4, 0.24);
+    g.strokeEllipse(lx, ly, LAKE.rx * 2 * S, LAKE.ry * 2 * S);
+    g.lineStyle(0.7, 0xd7e7e4, 0.14);
+    g.strokeEllipse(lx, ly, (LAKE.rx * 2 - 3) * S, (LAKE.ry * 2 - 3) * S);
+  }
+
+  drawHarbourWater(g, t) {
+    const S = PPM;
+    const x0 = PORT_WATER.minX, x1 = PORT_WATER.maxX;
+    const y0 = PORT_WATER.minY, y1 = PORT_WATER.maxY;
+    // Long, slow swell bands across the basin.
+    for (let i = 0; i < 7; i++) {
+      const y = y0 + 70 + i * 140 + Math.sin(t * 0.18 + i) * 9;
+      if (y < y0 || y > y1) continue;
+      const off = Math.sin(t * 0.22 + i * 1.7) * 20;
+      g.lineStyle(1.0, 0x5e93a3, 0.13);
+      g.lineBetween((x0 + 8 + off) * S, y * S, (x1 - 8 + off) * S, y * S);
+    }
+    // Short sun glints on the same lattice as the baked dashes, but only part
+    // of them light at once and each drifts a metre or two.
+    for (let y = y0 + 20; y < y1; y += 26) {
+      for (let x = x0 + 12; x < x1 - 20; x += 38) {
+        const h = hash01(x, y);
+        if (h > 0.42) continue;
+        const ph = t * (0.35 + h) + h * Math.PI * 2;
+        const alpha = Math.max(0, Math.sin(ph)) * (0.14 + h * 0.24);
+        if (alpha < 0.04) continue;
+        const len = (8 + h * 16) * S;
+        const drift = Math.sin(t * 0.3 + h * Math.PI * 2) * 2.4 * S;
+        g.lineStyle(0.9, 0x9ed3dd, alpha);
+        g.lineBetween(x * S + drift, y * S, x * S + len + drift, y * S);
+      }
+    }
+  }
+
+  emitWaterFx(dt, actor) {
+    const body = actor.body;
+    const speed = Math.abs(actor.speed ?? 0);
+    const depth = body ? waterDepth(actor.x, actor.y) : 0;
+    if (body) {
+      const interval = wakeInterval(speed);
+      if (Number.isFinite(interval)) {
+        this.wakeTimer += dt;
+        while (this.wakeTimer >= interval) {
+          this.wakeTimer -= interval;
+          const cos = Math.cos(actor.heading), sin = Math.sin(actor.heading);
+          const back = actor.back ?? 0.5;
+          const side = (Math.random() - 0.5) * (actor.width ?? 1) * 0.6;
+          this.wakes.push({
+            x: actor.x - cos * back - sin * side,
+            y: actor.y - sin * back + cos * side,
+            age: 0,
+            ttl: 0.85 + Math.random() * 0.5,
+            r0: 0.25,
+            r1: (1.3 + speed * 0.09) * (0.55 + depth * 0.7),
+            width: 1.0 + depth,
+            alpha: 0.28 + depth * 0.26,
+          });
+        }
+        if (this.wakes.length > MAX_WAKES) this.wakes.splice(0, this.wakes.length - MAX_WAKES);
+      } else {
+        this.wakeTimer = 0;
+      }
+    } else {
+      this.wakeTimer = 0;
+    }
+
+    const rate = body ? sprayRate(speed, depth) : 0;
+    if (rate > 0) {
+      this.sprayTimer += dt * rate;
+      while (this.sprayTimer >= 1) {
+        this.sprayTimer -= 1;
+        this.spawnSpray(actor, depth);
+      }
+    } else {
+      this.sprayTimer = 0;
+    }
+
+    // Entering the water throws one bigger ring and a burst of droplets. The
+    // first frame of a run counts too, so spawning beside the lake reads.
+    if (body && this._waterBody !== body) {
+      const strength = Math.min(1, speed / 14);
+      this.wakes.push({
+        x: actor.x, y: actor.y, age: 0, ttl: 1.1,
+        r0: 0.45, r1: 3.2 + strength * 3.4, width: 1.6,
+        alpha: 0.34 + depth * 0.16,
+      });
+      const burst = 7 + Math.round(strength * 15);
+      for (let i = 0; i < burst; i++) this.spawnSpray(actor, depth, true);
+    }
+    this._waterBody = body;
+  }
+
+  spawnSpray(actor, depth, burst = false) {
+    if (this.spray.length >= MAX_SPRAY) return;
+    const cos = Math.cos(actor.heading), sin = Math.sin(actor.heading);
+    const halfW = (actor.width ?? 1) * 0.45;
+    const side = Math.random() < 0.5 ? -1 : 1;
+    const fore = burst ? 0 : (actor.length ?? 1) * 0.32;
+    const jitter = (Math.random() - 0.5) * 0.5;
+    const x = actor.x + cos * fore - sin * (side * halfW + jitter);
+    const y = actor.y + sin * fore + cos * (side * halfW + jitter);
+    let vx, vy;
+    if (burst) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.8 + Math.random() * 4.2;
+      vx = Math.cos(a) * sp;
+      vy = Math.sin(a) * sp;
+    } else {
+      const outward = 1.1 + Math.random() * 2.1;
+      const back = 0.8 + Math.random() * 2.2;
+      vx = -sin * outward * side - cos * back;
+      vy = cos * outward * side - sin * back;
+    }
+    this.spray.push({
+      x, y, vx, vy,
+      age: 0,
+      life: 0.24 + Math.random() * 0.36,
+      size: (0.045 + Math.random() * 0.095) * (0.75 + depth),
+      color: Math.random() < 0.28 ? 0x9ed3dd : 0xe4f5fa,
+    });
+  }
+
+  randomWaterPoint(body, view) {
+    if (body === 'lake') {
+      for (let i = 0; i < 8; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = Math.sqrt(Math.random()) * 0.9;
+        const x = LAKE.cx + Math.cos(a) * LAKE.rx * r;
+        const y = LAKE.cy + Math.sin(a) * LAKE.ry * r;
+        if (x >= view.minX && x <= view.maxX && y >= view.minY && y <= view.maxY) {
+          return { x, y };
+        }
+      }
+      return null;
+    }
+    const minX = Math.max(PORT_WATER.minX, view.minX);
+    const maxX = Math.min(PORT_WATER.maxX, view.maxX);
+    const minY = Math.max(PORT_WATER.minY, view.minY);
+    const maxY = Math.min(PORT_WATER.maxY, view.maxY);
+    if (minX >= maxX || minY >= maxY) return null;
+    const x = minX + Math.random() * (maxX - minX);
+    const y = minY + Math.random() * (maxY - minY);
+    // Rings under the moored hull are never visible; spend the slot elsewhere.
+    if (x > SHIP.x - SHIP.beam / 2 - 1 && x < SHIP.x + SHIP.beam / 2 + 1
+      && y > SHIP.y - SHIP.length / 2 && y < SHIP.y + SHIP.length / 2) return null;
+    return { x, y };
+  }
+
+  stepRainRings(dt, view, lakeVisible, harbourVisible) {
+    const g = this.waterG;
+    const wet = this.weather && this.weather.mode !== 'clear' ? this.weather.intensity : 0;
+    if (wet > 0.03 && (lakeVisible || harbourVisible)) {
+      const hail = this.weather.mode === 'hail';
+      const rate = (hail ? 22 : 15) * wet;
+      this.rainTimer += dt * rate;
+      let guard = 0;
+      while (this.rainTimer >= 1 && guard++ < 8) {
+        this.rainTimer -= 1;
+        const ring = this.rainRings.find((r) => r.age >= r.ttl);
+        if (!ring) break;
+        const body = lakeVisible && (!harbourVisible || Math.random() < 0.34) ? 'lake' : 'harbour';
+        const p = this.randomWaterPoint(body, view);
+        if (!p) continue;
+        ring.x = p.x; ring.y = p.y;
+        ring.age = 0;
+        ring.ttl = (hail ? 0.38 : 0.52) + Math.random() * 0.28;
+        ring.max = (hail ? 0.8 : 1.0) + Math.random() * (hail ? 1.0 : 1.6);
+      }
+    } else {
+      this.rainTimer = 0;
+    }
+    for (const ring of this.rainRings) {
+      if (ring.age >= ring.ttl) continue;
+      ring.age += dt;
+      if (ring.age >= ring.ttl) continue;
+      const f = ring.age / ring.ttl;
+      g.lineStyle(0.8, 0xcfe8ee, (1 - f) * 0.45);
+      g.strokeCircle(ring.x * PPM, ring.y * PPM, (0.2 + ring.max * f) * PPM);
+    }
+  }
+
+  stepWakes(dt, view) {
+    const g = this.waterG;
+    for (let i = this.wakes.length - 1; i >= 0; i--) {
+      const w = this.wakes[i];
+      w.age += dt;
+      if (w.age >= w.ttl) { this.wakes.splice(i, 1); continue; }
+      if (w.x < view.minX || w.x > view.maxX || w.y < view.minY || w.y > view.maxY) continue;
+      const f = w.age / w.ttl;
+      g.lineStyle(w.width, 0xd8edf2, (1 - f) * w.alpha);
+      g.strokeCircle(w.x * PPM, w.y * PPM, (w.r0 + (w.r1 - w.r0) * f) * PPM);
+      if (f < 0.4) {
+        g.fillStyle(0xd8edf2, (0.4 - f) * 0.5);
+        g.fillCircle(w.x * PPM, w.y * PPM, Math.max(1, (0.3 - f * 0.5) * PPM));
+      }
+    }
+  }
+
+  stepSpray(dt, view) {
+    const g = this.waterFxG;
+    const drag = Math.exp(-4 * dt);
+    for (let i = this.spray.length - 1; i >= 0; i--) {
+      const p = this.spray[i];
+      p.age += dt;
+      if (p.age >= p.life) { this.spray.splice(i, 1); continue; }
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      p.vx *= drag; p.vy *= drag;
+      if (p.x < view.minX || p.x > view.maxX || p.y < view.minY || p.y > view.maxY) continue;
+      const f = p.age / p.life;
+      g.fillStyle(p.color, (1 - f) * 0.7);
+      g.fillCircle(p.x * PPM, p.y * PPM, Math.max(0.6, p.size * PPM * (1 - f * 0.3)));
     }
   }
 
@@ -3407,6 +3712,10 @@ export class DriveScene extends Phaser.Scene {
     this.clearSkids();
     this.drawImpactFx(dt);
     this.drawExhaust(dt);
+    this.updateWater(dt, time, {
+      x: w.x, y: w.y, speed: w.speed, heading: w.heading,
+      body: waterAt(w.x, w.y), width: 0.6, length: 0.6, back: 0,
+    });
     this.updateHumieSprites();
     this.updateTow(dt);
     this.syncCarSprite(); // the parked car keeps its heading even on foot
@@ -3785,7 +4094,8 @@ export class DriveScene extends Phaser.Scene {
   }
 
   // Small moving details that make the countryside feel inhabited: birds,
-  // chimney smoke, lake ripples and the windmill's turning sails.
+  // chimney smoke and the windmill's turning sails. The lake's own ripples and
+  // glints live in the water layer, below the car and the road paint.
   drawAmbient(time) {
     const g = this.ambientG, S = PPM, t = time * 0.001;
     g.clear();
@@ -3814,13 +4124,6 @@ export class DriveScene extends Phaser.Scene {
         g.fillStyle(0xe0dbcf, 0.28 * (1 - ph));
         g.fillCircle(x, y, (0.7 + ph * 2.2) * S);
       }
-    }
-
-    for (let k = 0; k < 2; k++) {
-      const ph = (t * 0.16 + k / 2) % 1;
-      const k2 = 0.25 + ph * 0.65;
-      g.lineStyle(1.4, 0xadd0d6, 0.3 * (1 - ph));
-      g.strokeEllipse(LAKE.cx * S, LAKE.cy * S, LAKE.rx * 2 * k2 * S, LAKE.ry * 2 * k2 * S);
     }
 
     const wm = this.world.grid.landmarks.find((l) => l.type === 'windmill');
@@ -4663,6 +4966,16 @@ export class DriveScene extends Phaser.Scene {
     }
     this.drawImpactFx(dt);
     this.drawExhaust(dt);
+    // Water interaction reads the resolved surface, so driving across the
+    // carrier's deck never throws a wake even though the world query underneath
+    // is still the harbour basin.
+    const waterBody = surface.kind === 'road' || this.car.elev.airborne
+      ? null : waterAt(this.car.x, this.car.y);
+    this.updateWater(dt, time, {
+      x: this.car.x, y: this.car.y, speed: this.car.speed, heading: this.car.heading,
+      body: waterBody, width: this.carFootprint.width, length: this.carFootprint.length,
+      back: (this.car.b ?? this.car.halfContact ?? 0.6) + 0.4,
+    });
 
     this.updateTow(dt);
     this.syncCarSprite();
