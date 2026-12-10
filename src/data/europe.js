@@ -518,6 +518,21 @@ export function buildWorld(seed = 126) {
       trees.push({ x, y, kind: rnd() < 0.3 ? 'conifer' : 'broad' });
     }
   }
+  // Real Paris landmarks, placed inside the symbolic city patch. They are
+  // drawn on top of the rest; like other landmarks they reserve visual space
+  // rather than needing bespoke physics.
+  const paris = CITIES.find((c) => c.name === 'PARIS');
+  if (paris) {
+    const L = [
+      { type: 'eiffel', name: 'EIFFEL TOWER', dx: 0, dy: 4 },
+      { type: 'arch', name: 'ARC DE TRIOMPHE', dx: 11, dy: 0 },
+      { type: 'cathedral', name: 'NOTRE-DAME', dx: -10, dy: 3 },
+      { type: 'dome', name: 'SACRÉ-CŒUR', dx: 7, dy: -9 },
+      { type: 'museum', name: 'LOUVRE', dx: -8, dy: -7 },
+    ];
+    for (const l of L) landmarks.push({ type: l.type, name: l.name, x: paris.x + l.dx, y: paris.y + l.dy });
+  }
+
   // Farmland patches in the big interior countries.
   for (const c of COUNTRIES) {
     if (!['FRANCE', 'GERMANY', 'POLAND', 'CENTRAL-EUROPE', 'UKRAINE', 'SPAIN',

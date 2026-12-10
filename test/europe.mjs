@@ -44,6 +44,18 @@ check(FEATURE_ROADS.some((r) => r.kind === 'city'), 'city street networks exist'
 check(ROAD_SEGMENTS.every((s) => s.len > 0 && s.width > 0), 'segments are usable');
 check(FEATURE_ROADS.some((r) => r.id === 'city-LIVERPOOL-0' || r.id.startsWith('city-LIVERPOOL-')),
   'major (tier-1) towns get per-city OSM streets, not just capitals');
+// Real Paris landmarks inside the symbolic city patch.
+{
+  const pw = buildWorld();
+  const parisLandmarks = (pw.landmarks ?? pw.grid?.landmarks ?? [])
+    .filter((l) => /eiffel|arc|notre|sacr|louvre/i.test(l.name ?? ''));
+  check(parisLandmarks.some((l) => l.type === 'eiffel' && /eiffel/i.test(l.name ?? '')),
+    'Eiffel Tower stands in Paris');
+  check(parisLandmarks.length >= 4, 'other Paris landmarks are present (Arc, Notre-Dame, Sacré-Cœur, Louvre)');
+  const paris = CITIES.find((c) => c.name === 'PARIS');
+  check(parisLandmarks.every((l) => Math.hypot(l.x - paris.x, l.y - paris.y) < 30),
+    'Paris landmarks sit inside the city patch');
+}
 check(ROAD_SEGMENTS.length === FEATURE_ROADS.reduce((n, r) => n + Math.max(0, r.pts.length - 1), 0),
   'every feature polyline is split into measured segments');
 const local = segmentsNear(-10926, 9148, 200);
@@ -104,4 +116,5 @@ if (errors.length) {
   console.error(`Europe world: ${errors.length} check(s) failed:\n- ` + errors.join('\n- '));
   process.exit(1);
 }
-console.log(`Europe world OK — ${COUNTRIES.length} countries, ${CITIES.length} cities, ${ROAD_SEGMENTS.length} road segments`);
+const countryNames = new Set(COUNTRIES.map((c) => c.name)).size;
+console.log(`Europe world OK — ${countryNames} countries (${COUNTRIES.length} landmass pieces), ${CITIES.length} cities, ${ROAD_SEGMENTS.length} road segments`);

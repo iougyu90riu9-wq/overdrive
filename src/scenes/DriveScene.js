@@ -766,6 +766,91 @@ export class DriveScene extends Phaser.Scene {
         g.fillRect((l.x - l.w / 2) * S, (l.y - l.h / 2) * S, l.w * S, l.h * S);
         g.fillStyle(0x6b4a3a, 1);
         g.fillRect((l.x - l.w / 2) * S, (l.y - l.h / 2) * S, l.w * S, 3 * S);
+      } else if (l.type === 'eiffel') {
+        // Eiffel Tower, top-down: four iron-lattice legs drawing inward,
+        // concentric rings and a central platform, with a summit pick.
+        const x = l.x * S, y = l.y * S, iron = 0x8d7f5c;
+        const square = (half) => g.strokeRect(x - half * S, y - half * S, half * 2 * S, half * 2 * S);
+        g.lineStyle(0.28 * S, iron, 0.95);
+        square(5.5); square(3.6); square(2.2);
+        // Lattice diagonals on each face.
+        g.lineStyle(0.14 * S, iron, 0.8);
+        const h = 5.5 * S;
+        g.lineBetween(x - h, y - h, x + h, y + h);
+        g.lineBetween(x + h, y - h, x - h, y + h);
+        const hi = 3.6 * S;
+        g.lineBetween(x - hi, y - hi, x + hi, y + hi);
+        g.lineBetween(x + hi, y - hi, x - hi, y + hi);
+        g.fillStyle(iron, 1);
+        g.fillRect(x - 1.4 * S, y - 1.4 * S, 2.8 * S, 2.8 * S);
+        g.fillStyle(0x2f2a20, 1);
+        g.fillCircle(x, y, 0.6 * S);
+      } else if (l.type === 'arch') {
+        // Arc de Triomphe: rectangular frame, inner opening, attic inset.
+        const x = l.x * S, y = l.y * S;
+        const w = 9 * S, h = 6.5 * S;
+        g.fillStyle(0x1c1a14, 0.35); g.fillRect(x - w / 2 + S, y - h / 2 + S, w, h);
+        g.fillStyle(0xd8cba8, 1); g.fillRect(x - w / 2, y - h / 2, w, h);
+        // Inner passageway, darker + recessed.
+        const iw = 3.2 * S, ih = 4.2 * S;
+        g.fillStyle(0x5a4f3c, 1); g.fillRect(x - iw / 2, y - ih / 2, iw, ih);
+        g.lineStyle(0.22 * S, 0x6b4a3a, 1); g.strokeRect(x - iw / 2, y - ih / 2, iw, ih);
+        // Roof inset + sculptural panels.
+        g.lineStyle(0.18 * S, 0x8a7048, 0.9); g.strokeRect(x - w / 2 + S, y - h / 2 + S, w - 2 * S, h - 2 * S);
+        g.lineStyle(0.18 * S, 0xb39a70, 1); g.strokeRect(x - w / 2, y - h / 2, w, h);
+      } else if (l.type === 'cathedral') {
+        // Notre-Dame: long nave, twin towers, transept, rose window, portal.
+        const x = l.x * S, y = l.y * S;
+        const w = 8 * S, h = 12 * S;
+        g.fillStyle(0x1c1a14, 0.35); g.fillRect(x - w / 2 + S, y - h / 2 + S, w, h);
+        g.fillStyle(0xc9b795, 1); g.fillRect(x - w / 2, y - h / 2, w, h);
+        g.fillStyle(0x54443c, 1); g.fillRect(x - w / 2 + S, y - h / 2 + S, w - 2 * S, h - 2 * S);
+        // Twin west towers.
+        const tw = 2 * S, th = 3 * S;
+        g.fillStyle(0xbfa48a, 1);
+        g.fillRect(x - w / 2, y - h / 2, tw, th);
+        g.fillRect(x + w / 2 - tw, y - h / 2, tw, th);
+        // Spire caps.
+        g.fillStyle(0x54443c, 1);
+        g.fillCircle(x - w / 2 + tw / 2, y - h / 2 + th / 2, 0.5 * S);
+        g.fillCircle(x + w / 2 - tw / 2, y - h / 2 + th / 2, 0.5 * S);
+        // Transept + rose window + portal.
+        g.fillStyle(0xbfa48a, 1); g.fillRect(x - w, y - S, 2 * w, 2 * S);
+        g.fillStyle(0x3a3226, 1); g.fillCircle(x, y + h * 0.05, 1.5 * S);
+        g.fillStyle(0x8a6a4b, 1); g.fillCircle(x, y + h * 0.05, 0.6 * S);
+        g.fillStyle(0x3a3226, 1); g.fillRect(x - 0.8 * S, y + h / 2 - 1.6 * S, 1.6 * S, 1.6 * S);
+      } else if (l.type === 'dome') {
+        // Sacré-Cœur: square base, white dome, small apses and a cross.
+        const x = l.x * S, y = l.y * S;
+        const half = 4 * S;
+        g.fillStyle(0x1c1a14, 0.3); g.fillRect(x - half + S, y - half + S, half * 2, half * 2);
+        g.fillStyle(0xefeadf, 1); g.fillRect(x - half, y - half, half * 2, half * 2);
+        g.fillStyle(0xf7f4ec, 1); g.fillCircle(x, y, half * 0.72);
+        g.lineStyle(0.18 * S, 0xb9b3a4, 1); g.strokeCircle(x, y, half * 0.72);
+        g.fillStyle(0xdcd7ca, 1); g.fillRect(x - half, y - S / 2, S * 1.2, S); // apse
+        g.fillRect(x + half - S * 1.2, y - S / 2, S * 1.2, S);
+        g.fillStyle(0x54443c, 1); g.fillRect(x - 0.25 * S, y - half * 1.25, 0.5 * S, S);
+        g.fillRect(x - S * 0.45, y - half * 1.1, S * 0.9, 0.25 * S);
+      } else if (l.type === 'museum') {
+        // Louvre: long palace, inner courtyard, wings, central pyramid hint.
+        const x = l.x * S, y = l.y * S;
+        const w = 15 * S, h = 10 * S;
+        g.fillStyle(0x1c1a14, 0.3); g.fillRect(x - w / 2 + S, y - h / 2 + S, w, h);
+        g.fillStyle(0xd8c9a6, 1); g.fillRect(x - w / 2, y - h / 2, w, h);
+        g.fillStyle(0xbfa48a, 1); g.fillRect(x - w / 2 + S, y - h / 2 + S, w - 2 * S, h - 2 * S);
+        // Central courtyard.
+        const cw = 6 * S, ch = 4 * S;
+        g.fillStyle(0x5a6834, 1); g.fillRect(x - cw / 2, y - ch / 2, cw, ch);
+        // Glass pyramid hint in the courtyard.
+        const p = 1.4 * S;
+        g.lineStyle(0.18 * S, 0x9cc3c9, 0.95);
+        g.strokeTriangle(x, y - p, x - p, y + p * 0.6, x + p, y + p * 0.6);
+        // Pavilion lines.
+        g.lineStyle(0.14 * S, 0x8a7048, 0.8);
+        for (let i = -w / 2 + 3 * S; i < w / 2 - 2 * S; i += 3 * S) {
+          g.lineBetween(x + i, y - h / 2 + S, x + i, y - ch / 2);
+          g.lineBetween(x + i, y + ch / 2, x + i, y + h / 2 - S);
+        }
       } else if (l.type === 'waterTower') {
         g.fillStyle(0x221d18, 0.3);
         g.fillCircle((l.x + 1) * S, (l.y + 1) * S, 7 * S);
@@ -776,6 +861,11 @@ export class DriveScene extends Phaser.Scene {
         g.fillCircle(l.x * S, l.y * S, 6 * S);
         g.fillStyle(0x6f6a5a, 1);
         g.fillCircle(l.x * S, l.y * S, 3 * S);
+      }
+      if (l.name) {
+        this.add.text(l.x * S + 8, l.y * S - 8, l.name, {
+          fontFamily: 'Arial, sans-serif', fontSize: '9px', color: '#f2ecd8',
+        }).setDepth(0.3).setAlpha(0.85).setStroke('#0b0f13', 3);
       }
     }
     this.terrainG = g;
