@@ -22,19 +22,23 @@ The starting menu has a **WORLD** choice under the save cards:
 - **POLISH COUNTRYSIDE** — the original open world (2.9 × 2.25 km).
 - **EUROPE** — a second, drivable map of the whole continent at **100 × 60 km**,
   with detailed Natural Earth country outlines, 877 cities and the real
-  E-road network (52,000 road segments from 1:10m data). Capitals have a ring
-  and two streets, AI traffic circulates the rings, and a service plaza near
+  E-road network (58,000 road segments from 1:10m data). Every capital +
+  major town has real OpenStreetMap local-street shapes rescaled into its
+  centre, a closed loop, AI traffic on the rings, and a service plaza near
   Paris keeps all six desks working. Press `1` / `2` on the menu to switch, or
   click a world button; the choice is remembered for the next session.
   The atlas has `0`–`5` region zooms (all Europe, west, central, east,
   Scandinavia, Mediterranean) plus free zoom/pan on both worlds: mouse wheel,
   dragging, `+` / `-`, `R`.
 
-Map art is still procedural — no image assets. The Europe data is generated
-from public-domain Natural Earth data: `node docs/europe-data-gen.mjs` builds
-country outlines and cities into `src/data/europeGeo.js`, and
-`node docs/europe-roads-gen.mjs` builds the real E-road / major-highway network
-into `src/data/europeRoads.js`. The game never fetches anything at runtime.
+Map art is still procedural — no image assets. The Europe data is generated:
+`node docs/europe-data-gen.mjs` builds country outlines and cities into
+`src/data/europeGeo.js`, `node docs/europe-roads-gen.mjs` builds the real
+E-road / major-highway network into `src/data/europeRoads.js`, and
+`node docs/europe-city-osm-gen.mjs` builds per-city street layouts from
+OpenStreetMap into `src/data/europeCityStreets.js`. Natural Earth data is
+public domain; OpenStreetMap data is © OpenStreetMap contributors, ODbL.
+The game never fetches anything at runtime.
 Validate it headlessly with `node test/europe.mjs` (`npm run europe`). See
 `docs/europe.md` for the projection and data layout.
 

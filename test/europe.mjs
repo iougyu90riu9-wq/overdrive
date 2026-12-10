@@ -42,6 +42,10 @@ check(ROAD_SEGMENTS.length > 500, 'road network is substantial');
 check(FEATURE_ROADS.some((r) => r.kind === 'motorway'), 'real E-road motorways exist');
 check(FEATURE_ROADS.some((r) => r.kind === 'city'), 'city street networks exist');
 check(ROAD_SEGMENTS.every((s) => s.len > 0 && s.width > 0), 'segments are usable');
+check(FEATURE_ROADS.some((r) => r.id === 'city-LIVERPOOL-0' || r.id.startsWith('city-LIVERPOOL-')),
+  'major (tier-1) towns get per-city OSM streets, not just capitals');
+check(ROAD_SEGMENTS.length === FEATURE_ROADS.reduce((n, r) => n + Math.max(0, r.pts.length - 1), 0),
+  'every feature polyline is split into measured segments');
 const local = segmentsNear(-10926, 9148, 200);
 check(local.length > 0 && local.length < ROAD_SEGMENTS.length / 10,
   'spatial index returns a local subset of the road network');

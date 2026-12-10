@@ -10,8 +10,9 @@ import { buildTrack } from './track.js';
 import { SURFACES as BASE_SURFACES } from './world.js';
 import { COUNTRIES, CITIES, GEO_BOUNDS } from './europeGeo.js';
 import { REAL_ROADS } from './europeRoads.js';
+import { CITY_STREETS } from './europeCityStreets.js';
 
-export { COUNTRIES, CITIES, GEO_BOUNDS, REAL_ROADS };
+export { COUNTRIES, CITIES, GEO_BOUNDS, REAL_ROADS, CITY_STREETS };
 
 export const MAP_ID = 'europe';
 export const MAP_NAME = 'EUROPE';
@@ -79,11 +80,32 @@ const ROAD_COLORS = {
 };
 
 // The E-road network and major highways come straight from Natural Earth;
-// they are not invented city-to-city lines. Capitals get one small ring so
-// the traffic system has closed loops without smothering the real geometry.
+// they are not invented city-to-city lines. Capitals get an inner street
+// network: real OpenStreetMap local-street shapes, simplified and rescaled
+// into the symbolic city patch (docs/europe-city-osm-gen.mjs), falling back
+// to a ring + two streets in any city without generated data.
 export const FEATURE_ROADS = [...REAL_ROADS];
+const cityStreetsByCity = new Map();
+for (const s of CITY_STREETS) {
+  let list = cityStreetsByCity.get(s.city);
+  if (!list) cityStreetsByCity.set(s.city, list = []);
+  list.push(s);
+}
 for (const c of CITIES) {
-  if (c.tier !== 0) continue;
+  if (c.tier > 1) continue;
+  const real = cityStreetsByCity.get(c.name);
+  if (real && real.length >= 3) {
+    FEATURE_ROADS.push(...real.map((s, i) => ({
+      id: `city-${c.name}-${i}`, kind: 'city', surface: 'road',
+      width: s.width ?? 4, name: s.name, pts: s.pts,
+    })));
+    // Keep one closed loop so traffic has something to circulate inside.
+    FEATURE_ROADS.push({
+      id: 'ring-' + c.name, kind: 'city', surface: 'road', width: 6,
+      pts: circlePts(c.x, c.y, 18, 12),
+    });
+    continue;
+  }
   FEATURE_ROADS.push({
     id: 'ring-' + c.name, kind: 'city', surface: 'road', width: 7.5,
     pts: circlePts(c.x, c.y, 20, 12),

@@ -115,7 +115,9 @@ for (const f of placesJson.features) {
   const [lon, lat] = f.geometry.coordinates;
   if (lon < B.minLon || lon > B.maxLon || lat < B.minLat || lat > B.maxLat) continue;
   if ((p.pop_max || 0) < 50000 && !p.adm0cap) continue;
-  const name = p.nameascii || p.name;
+  let name = p.nameascii || p.name;
+  // Natural Earth spells Copenhagen "Kobenhavn"; normalise, don't duplicate.
+  if (name.toUpperCase() === 'KOBENHAVN') name = 'Copenhagen';
   if (cities.some((c) => c.name === name.toUpperCase())) continue;
   const [x, y] = proj([lon, lat]);
   const tier = p.adm0cap || (p.pop_max || 0) >= 2000000 ? 0
