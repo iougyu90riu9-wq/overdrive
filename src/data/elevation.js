@@ -9,6 +9,7 @@
 // vehicle gangway use the same deck model, but the countryside stays flat.
 
 import { ZONE as PORT_ZONE, DECKS as PORT_DECKS } from './port.js';
+import { isEuropeMap } from './activeMap.js';
 
 export const ZONE = { minX: 900, minY: -300, maxX: 1200, maxY: 0 };
 
@@ -24,6 +25,9 @@ export const DECK_THICKNESS = 0.35;
 export const FLAT = Object.freeze({ z: 0, slopeX: 0, slopeY: 0, kind: 'flat', deckId: null });
 
 export function inZone(x, y, pad = 0) {
+  // The Europe map is its own world: the countryside's hills and bridges have
+  // no business appearing in the middle of the continent.
+  if (isEuropeMap()) return false;
   const main = x > ZONE.minX - pad && x < ZONE.maxX + pad
     && y > ZONE.minY - pad && y < ZONE.maxY + pad;
   const port = x > PORT_ZONE.minX - pad && x < PORT_ZONE.maxX + pad

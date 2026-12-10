@@ -3,12 +3,14 @@ import { buildVariant } from '../data/mods.js';
 import { parseTuning, tuningCode, activeParts, bodyIsCovered } from '../data/tuning.js';
 import { paintedKey, paintPartKey, humieKey, trafficLightKey } from '../paint.js';
 import { HUMIE_PRESETS, resolveHumieColor, nextHumieColor, humieColorName } from '../data/humie.js';
-import { buildWorld as buildWorldGrid, CHUNK, ROAD_SEGMENTS, ROUNDABOUTS, JUNCTIONS, ROAD_COLORS, LAKE, WORLD, VILLAGE, ROAD_WIDTH, collidersNear, surfaceAt, zoneAt, roadGap, nearestRoadPose, buildTrack, startLineOffset, PPM, PLACES, placeNear, placeById, poseAt } from '../world.js';
+import { buildWorld as buildWorldGrid, CHUNK, ROAD_SEGMENTS, ROUNDABOUTS, JUNCTIONS, ROAD_COLORS, LAKE, WORLD, VILLAGE, ROAD_WIDTH, collidersNear, surfaceAt, zoneAt, roadGap, nearestRoadPose, buildTrack, startLineOffset, PPM, PLACES, placeNear, placeById, poseAt, setActiveMap, segmentsInBox } from '../world.js';
+import { isEuropeMap } from '../data/activeMap.js';
+import { COUNTRIES, CITIES, MAP_INFO } from '../data/europe.js';
 import { CarPhysics } from '../physics/CarPhysics.js';
 import { TrackedPhysics } from '../physics/TrackedPhysics.js';
 import { HalfTrackPhysics } from '../physics/HalfTrackPhysics.js';
 import { Autopilot } from '../physics/Autopilot.js';
-import { TrafficSystem } from '../physics/Traffic.js';
+import { TrafficSystem, makePath, circleLoop } from '../physics/Traffic.js';
 import { capsuleContact, impulseShares } from '../physics/contact.js';
 import { Walker, WALK, carGap, carContact } from '../physics/Walker.js';
 import { EngineSound } from '../audio/EngineSound.js';
@@ -191,6 +193,9 @@ export class DriveScene extends Phaser.Scene {
   constructor() { super('Drive'); }
 
   init(data) {
+    // Map choice is part of the save session. Switching before create() keeps
+    // every facade binding (bounds, roads, places, surfaces) in sync.
+    setActiveMap(this.registry.get('od.map') ?? 'countryside');
     this.variantIndex = data.variantIndex ?? 1;
     // A customs build uses a merged 126p variant (different engine, mass and
     // gearing) but still drives exactly like any other roster machine.
@@ -314,6 +319,7 @@ export class DriveScene extends Phaser.Scene {
   create() {
     this.world = buildWorldGrid();
     this.track = buildTrack(this.event?.track ?? 'ring');
+    this.euMap = isEuropeMap();
     // The world clock carries between drives through the registry; a fresh
     // save starts mid-morning. Headlights follow the ambient light unless the
     // driver overrides them with L.
@@ -329,9 +335,10 @@ export class DriveScene extends Phaser.Scene {
     // next rumor, and a recovery drive has no barn marker at all.
     const careerProfile = this.registry.get('od.mode') === 'career'
       ? this.registry.get('od.profile') : null;
-    this.pendingWreck = careerProfile && !this.recovery ? pendingRecovery(careerProfile) : null;
+    this.pendingWreck = !this.euMap && careerProfile && !this.recovery
+      ? pendingRecovery(careerProfile) : null;
     this.barnSearch = this.pendingWreck ? barnById(this.pendingWreck.barnId)
-      : careerProfile ? activeBarn(careerProfile) : null;
+      : !this.euMap && careerProfile ? activeBarn(careerProfile) : null;
     // Three drivetrain models: wheeled cars, fully tracked vehicles with
     // clutch-and-brake steering, and half-tracks with steered front wheels
     // plus driven rear belts. All expose the same physics interface.
@@ -354,7 +361,8 @@ export class DriveScene extends Phaser.Scene {
         }
         : this.event ? this.track.start
         : this.returnPose ?? this.spawnPose
-          ?? nearestRoadPose(this.world, 0, 0, 0) ?? { x: 0, y: 0, heading: 0 };
+          ?? (this.euMap ? MAP_INFO.spawn : nearestRoadPose(this.world, 0, 0, 0))
+          ?? { x: 0, y: 0, heading: 0 };
     this.car.reset(startPose);
     this.settleOnGround();
     // Body footprint for pedestrian collision. Model widths live in the spec
@@ -452,26 +460,36 @@ export class DriveScene extends Phaser.Scene {
     };
 
     this.drawWorld();
-    this.drawElevationTerrain();
+    if (this.euMap) {
+      this.landG = this.add.graphics().setDepth(0.05);
+      this.updateLand();
+    }
+    if (!this.euMap) this.drawElevationTerrain();
     this.roadG = this.add.graphics().setDepth(0.5);
     this.drawRoads();
-    this.drawAirfieldDetail();
-    this.drawPortDetail();
-    this.buildWaterLayer();
-    this.drawPlanes();
+    // The airfield, harbour, ship and lake props belong to the countryside
+    // map. Europe has its own land, cities and road network.
+    if (!this.euMap) {
+      this.drawAirfieldDetail();
+      this.drawPortDetail();
+      this.buildWaterLayer();
+      this.drawPlanes();
+    } else {
+      this.planeSprites = new Map(); // the tow system still expects an empty fleet
+    }
     this.tow = createTowState();
     // Fixed depth tier per deck, ordered by height. A lower road must never
     // hide a car driving on it, yet a higher bridge must still cover that car:
     // putting the whole deck on one tier avoids the round caps of a taller
     // neighbour segment overlapping the car at a joint.
-    this.deckG = DECKS.map((deck) => ({
+    this.deckG = this.euMap ? [] : DECKS.map((deck) => ({
       deck, g: this.add.graphics().setDepth(DECK_TIERS.get(deck.id)),
     }));
     this.drawDecks();
     this.ambientG = this.add.graphics().setDepth(6);
     this.smokeSources = this.world.grid.buildings.filter((b) => b.chimney).slice(0, 6)
       .map((b) => ({ x: b.x + b.w - 2.3, y: b.y + 2.7 }));
-    this.birdAnchors = [{ x: -160, y: 600 }, { x: 450, y: 750 }, { x: 1400, y: 600 }];
+    this.birdAnchors = this.euMap ? [] : [{ x: -160, y: 600 }, { x: 450, y: 750 }, { x: 1400, y: 600 }];
     this.skidG = this.add.graphics().setDepth(2); // flat ground marks
     this.skidBuckets = new Map(); // elevated marks, one graphics per height/deck tier
     this.exhaustG = this.add.graphics().setDepth(4); // behind the car sprite
@@ -497,7 +515,7 @@ export class DriveScene extends Phaser.Scene {
     // on every run, otherwise a second free-roam shows the road with no detail.
     this.chunks = new Map();
     this.buildTreeTextures();
-    this.drawChunks();
+    this.ensureChunks();
     // Three shop signs, drawn above the baked buildings in world space.
     for (const p of PLACES) {
       const outsideY = p.door.y > p.y + p.h / 2 ? p.door.y + 4 : p.door.y - 4;
@@ -609,12 +627,56 @@ export class DriveScene extends Phaser.Scene {
 
   // ---------- world ----------
 
+  // Europe's country polygons are static but expensive to batch. Redraw only
+  // the few that overlap the car's neighbourhood, and only after the car has
+  // moved far enough for the picture to change.
+  updateLand() {
+    if (!this.euMap || !this.landG) return;
+    const S = PPM, cam = this.cameras.main;
+    const cx = (cam.worldView ? cam.worldView.centerX : this.car.x * S) / S;
+    const cy = (cam.worldView ? cam.worldView.centerY : this.car.y * S) / S;
+    if (this.lastLandView && Math.hypot(cx - this.lastLandView.x, cy - this.lastLandView.y) < 400) return;
+    this.lastLandView = { x: cx, y: cy };
+    const halfW = cam.width / (2 * cam.zoom) / S + 300;
+    const halfH = cam.height / (2 * cam.zoom) / S + 300;
+    const view = { minX: cx - halfW, maxX: cx + halfW, minY: cy - halfH, maxY: cy + halfH };
+    const g = this.landG;
+    g.clear();
+    for (const c of COUNTRIES) {
+      const b = c.bounds;
+      if (b.maxX < view.minX || b.minX > view.maxX || b.maxY < view.minY || b.minY > view.maxY) continue;
+      g.fillStyle(c.color, 0.92);
+      g.fillPoints(c.pts.map(([x, y]) => ({ x: x * S, y: y * S })), true);
+      g.lineStyle(1.5, 0x2b3524, 0.45);
+      g.strokePoints(c.pts.map(([x, y]) => ({ x: x * S, y: y * S })), true);
+    }
+    for (const c of CITIES) {
+      if (c.x < view.minX || c.x > view.maxX || c.y < view.minY || c.y > view.maxY) continue;
+      g.fillStyle(c.tier === 0 ? 0xf0e0b0 : 0xd8cba4, 0.95);
+      g.fillCircle(c.x * S, c.y * S, c.tier === 0 ? 6 : 4);
+    }
+  }
+
   drawWorld() {
     const g = this.add.graphics().setDepth(0);
     const b = this.cameraBounds;
     const S = PPM;
-    g.fillStyle(0x232b1d, 1);
-    g.fillRect(b.minX * S, b.minY * S, (b.maxX - b.minX) * S, (b.maxY - b.minY) * S);
+    if (this.euMap) {
+      // Sea base. The country polygons and city dots are drawn by updateLand(),
+      // which redraws only the neighbourhood of the car instead of re-batching
+      // thousands of points every frame.
+      g.fillStyle(0x122734, 1);
+      g.fillRect(b.minX * S, b.minY * S, (b.maxX - b.minX) * S, (b.maxY - b.minY) * S);
+      for (const c of CITIES) {
+        if (c.tier !== 0) continue;
+        this.add.text(c.x * S + 10, c.y * S - 6, c.name, {
+          fontFamily: 'Arial, sans-serif', fontSize: '9px', color: '#e8e2cd',
+        }).setDepth(0.2).setAlpha(0.85);
+      }
+    } else {
+      g.fillStyle(0x232b1d, 1);
+      g.fillRect(b.minX * S, b.minY * S, (b.maxX - b.minX) * S, (b.maxY - b.minY) * S);
+    }
     for (const f of this.world.grid.fields) {
       g.fillStyle(f.tone, 1);
       g.fillRect(f.x * S, f.y * S, f.w * S, f.h * S);
@@ -1299,7 +1361,7 @@ export class DriveScene extends Phaser.Scene {
     const left = cam.scrollX + cam.width / 2 - halfW;
     const top = cam.scrollY + cam.height / 2 - halfH;
     const right = left + halfW * 2, bottom = top + halfH * 2;
-    const vis = ROAD_SEGMENTS.filter((s) =>
+    const vis = segmentsInBox(left / S - 10, top / S - 10, right / S + 10, bottom / S + 10).filter((s) =>
       Math.max(s.x1, s.x2) * S + s.width * S / 2 > left && Math.min(s.x1, s.x2) * S - s.width * S / 2 < right
       && Math.max(s.y1, s.y2) * S + s.width * S / 2 > top && Math.min(s.y1, s.y2) * S - s.width * S / 2 < bottom);
     const g = this.roadG;
@@ -1312,7 +1374,10 @@ export class DriveScene extends Phaser.Scene {
       g.fillCircle(s.x1 * S, s.y1 * S, w / 2);
       g.fillCircle(s.x2 * S, s.y2 * S, w / 2);
     };
-    for (const s of vis) stroke(s, 2.6, (ROAD_COLORS[s.kind] || ROAD_COLORS.road).shoulder);
+    // The compressed continent needs much thinner verges than the 1:1
+    // countryside: wide shoulders on crossing city streets read as a mess.
+    const shoulder = this.euMap ? 0.7 : 2.6;
+    for (const s of vis) stroke(s, shoulder, (ROAD_COLORS[s.kind] || ROAD_COLORS.road).shoulder);
     for (const s of vis) stroke(s, 0, (ROAD_COLORS[s.kind] || ROAD_COLORS.road).surface);
     // The circle sits over the grid arms it replaces, so its edge is clean.
     for (const rb of ROUNDABOUTS) {
@@ -1331,7 +1396,7 @@ export class DriveScene extends Phaser.Scene {
   // ever paint over each other.
   drawRoadDetail(g, x0, y0, x1, y1) {
     const view = { minX: x0, minY: y0, maxX: x1, maxY: y1 };
-    for (const s of ROAD_SEGMENTS) {
+    for (const s of segmentsInBox(x0 - 12, y0 - 12, x1 + 12, y1 + 12)) {
       if (s.x1 < x0 - s.width && s.x2 < x0 - s.width || s.x1 > x1 + s.width && s.x2 > x1 + s.width
         || s.y1 < y0 - s.width && s.y2 < y0 - s.width || s.y1 > y1 + s.width && s.y2 > y1 + s.width) continue;
       const c = this.clipSegment(s.x1, s.y1, s.x2, s.y2, view);
@@ -1460,7 +1525,7 @@ export class DriveScene extends Phaser.Scene {
     }
 
     const seed = (Math.round(s.x1 * 10) ^ (Math.round(s.y1 * 10) * 131) ^ (s.kind.length * 17)) | 0;
-    const highway = s.kind === 'highway', dirt = s.kind === 'dirt';
+    const highway = s.kind === 'highway' || s.kind === 'motorway', dirt = s.kind === 'dirt';
     const marked = s.kind === 'grid' ? s.width >= ROAD_WIDTH : (s.kind === 'shortcut' || s.kind === 'ramp');
     const edge = s.width / 2 - 0.45;
     const edgeColor = highway ? 0xcfc9ac : dirt ? 0x6d5535 : 0xc7bb95;
@@ -1468,8 +1533,9 @@ export class DriveScene extends Phaser.Scene {
       line(-edge, 0.5, edgeColor, dirt ? 0.3 : 0.45, a, b);
       line(edge, 0.5, edgeColor, dirt ? 0.3 : 0.45, a, b);
       if (highway) {
-        line(-4, 0.55, 0x333231, 0.16, a, b);
-        line(4, 0.55, 0x333231, 0.16, a, b);
+        const lane = s.width * 0.42;
+        line(-lane, 0.55, 0x333231, 0.16, a, b);
+        line(lane, 0.55, 0x333231, 0.16, a, b);
       } else if (dirt) {
         line(-1.9, 1.1, 0x5e472d, 0.42, a, b);
         line(1.9, 1.1, 0x5e472d, 0.42, a, b);
@@ -1780,19 +1846,44 @@ export class DriveScene extends Phaser.Scene {
     }
   }
 
-  // All static detail is baked into per-chunk graphics. Only the handful of
-  // chunks in view are rendered; one world-wide graphics would cost ~32k
-  // draw commands every frame.
-  drawChunks() {
-    const b = this.cameraBounds;
-    const margin = 1;
+  // Static detail is baked into per-chunk graphics, generated around the car
+  // and discarded when far away. A 100 km world has ~100k chunks, so baking
+  // the whole map at create() is no longer possible.
+  ensureChunks() {
     if (!this.chunks) this.chunks = new Map();
-    const S = PPM;
-    for (let cx = Math.floor(b.minX / CHUNK) - margin; cx <= Math.ceil(b.maxX / CHUNK) + margin; cx++) {
-      for (let cy = Math.floor(b.minY / CHUNK) - margin; cy <= Math.ceil(b.maxY / CHUNK) + margin; cy++) {
+    const S = PPM, cam = this.cameras.main;
+    const halfW = cam.width / (2 * cam.zoom) + CHUNK * S * 1.5;
+    const halfH = cam.height / (2 * cam.zoom) + CHUNK * S * 1.5;
+    const centerX = cam.worldView ? cam.worldView.centerX : this.car.x * S;
+    const centerY = cam.worldView ? cam.worldView.centerY : this.car.y * S;
+    const cx0 = Math.floor((centerX - halfW) / (CHUNK * S));
+    const cx1 = Math.floor((centerX + halfW) / (CHUNK * S));
+    const cy0 = Math.floor((centerY - halfH) / (CHUNK * S));
+    const cy1 = Math.floor((centerY + halfH) / (CHUNK * S));
+    for (let cx = cx0; cx <= cx1; cx++) {
+      for (let cy = cy0; cy <= cy1; cy++) {
         const key = cx + ',' + cy;
-        if (this.chunks.has(key)) continue;
-        const x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = x0 + CHUNK, y1 = y0 + CHUNK;
+        if (!this.chunks.has(key)) this.buildChunk(cx, cy);
+      }
+    }
+    // Keep a generous ring around the car so reversing does not re-bake, but
+    // bound the cache so a long cross-continent drive does not grow forever.
+    if (this.chunks.size > 160) {
+      for (const [key, c] of this.chunks) {
+        if (c.cx < cx0 - 2 || c.cx > cx1 + 2 || c.cy < cy0 - 2 || c.cy > cy1 + 2) {
+          c.g.destroy();
+          c.detail.destroy();
+          for (const t of c.trees) t.destroy();
+          this.chunks.delete(key);
+        }
+      }
+    }
+  }
+
+  buildChunk(cx, cy) {
+    const S = PPM;
+    const key = cx + ',' + cy;
+    const x0 = cx * CHUNK, y0 = cy * CHUNK, x1 = x0 + CHUNK, y1 = y0 + CHUNK;
         const near = (x, y, pad = 0) => x + pad > x0 && x - pad < x1 && y + pad > y0 && y - pad < y1;
         const nearSeg = (ax, ay, bx2, by2) =>
           Math.min(ax, bx2) < x1 && Math.max(ax, bx2) > x0
@@ -1915,12 +2006,12 @@ export class DriveScene extends Phaser.Scene {
             g.fillRect((bdg.x + bdg.w - 3) * S, (bdg.y + 2) * S, 1.4 * S, 1.4 * S);
           }
         }
-        this.chunks.set(key, { g, detail, trees, cx, cy });
-      }
-    }
+    this.chunks.set(key, { g, detail, trees, cx, cy });
   }
 
   setChunkVisible() {
+    this.ensureChunks();
+    this.updateLand();
     const cam = this.cameras.main;
     // scrollX/Y are world pixels at the center of the view; zoom shrinks the
     // visible window around that center. Using scrollX directly as the left
@@ -2173,7 +2264,17 @@ export class DriveScene extends Phaser.Scene {
   // generation: the paint and light variants are baked once per model/color at
   // scene start and the sprites are simply posed each frame.
   drawTrafficSprites() {
-    this.traffic = new TrafficSystem();
+    // Europe's traffic circulates the real city rings instead of the
+    // countryside's fixed grid loops. A small fleet is enough for company.
+    const paths = this.euMap
+      ? CITIES.filter((c) => c.tier === 0).slice(0, 10).map((c) => {
+        const r = 20;
+        return makePath(circleLoop(c.x, c.y, r, 24), {
+          id: 'city-' + c.name, lane: 1, cruise: 12, maxSpeed: 16, latAccel: 6,
+        });
+      })
+      : undefined;
+    this.traffic = new TrafficSystem(paths ? { paths } : {});
     this.traffic.reset(this.car);
     // Reused by the per-frame proximity and on-screen budget queries.
     this._collisionBuf = [];
@@ -4445,20 +4546,32 @@ export class DriveScene extends Phaser.Scene {
       // The airfield access road is a polyline feature with kind 'road', not
       // a grid arm — without this entry it is invisible on the map.
       road: [mode === 'local' ? 2 : 2.5, 0x9f9370],
+      city: [mode === 'local' ? 1.8 : 2.2, 0x9f9370],
       shortcut: [mode === 'local' ? 2 : 2.5, 0x9f9370],
       ramp: [mode === 'local' ? 1.8 : 2, 0xb0a37c],
       highway: [mode === 'local' ? 3.4 : 3.8, 0xa8a89e],
+      motorway: [mode === 'local' ? 3.4 : 3.8, 0xa8a89e],
+      trunk: [mode === 'local' ? 2.6 : 3, 0xa89a78],
       dirt: [mode === 'local' ? 1.6 : 1.8, 0xa07c4f],
       runway: [mode === 'local' ? 3.4 : 4, 0xc9cdc4],
       apron: [mode === 'local' ? 3 : 3.6, 0x9aa39a],
     };
-    for (const kind of Object.keys(miniStyle)) {
-      const [w, color] = miniStyle[kind];
+    // Group the visible segments once. Scanning the whole 50k-segment network
+    // once per road kind made the minimap the hottest thing in the frame.
+    const visible = segmentsInBox(view.minX, view.minY, view.maxX, view.maxY);
+    const step = visible.length > 5000 ? Math.ceil(visible.length / 5000) : 1;
+    const byKind = new Map();
+    for (let i = 0; i < visible.length; i += step) {
+      const seg = visible[i];
+      let bucket = byKind.get(seg.kind);
+      if (!bucket) byKind.set(seg.kind, bucket = []);
+      bucket.push(seg);
+    }
+    for (const [kind, [w, color]] of Object.entries(miniStyle)) {
+      const bucket = byKind.get(kind);
+      if (!bucket) continue;
       g.lineStyle(w, color, 0.85);
-      for (const seg of ROAD_SEGMENTS) {
-        if (seg.kind !== kind) continue;
-        line(seg.x1, seg.y1, seg.x2, seg.y2);
-      }
+      for (const seg of bucket) line(seg.x1, seg.y1, seg.x2, seg.y2);
     }
     for (const rb of ROUNDABOUTS) {
       // An off-view circle still strokes a stray ring at its projected spot,
@@ -5073,7 +5186,13 @@ export class DriveScene extends Phaser.Scene {
       this.lapText.setText('LAP ' + this.telemetry.laps + ' · LAST ' + fmt(this.telemetry.last)
         + ' · BEST ' + fmt(this.telemetry.best));
     }
-    this.drawMinimap();
+    // The minimap redraws thousands of road strokes; 16 Hz is visually
+    // indistinguishable at driving speed and frees most of a frame.
+    this._miniAccum = (this._miniAccum ?? 0) + delta;
+    if (this._miniAccum >= 60) {
+      this.drawMinimap();
+      this._miniAccum = 0;
+    }
 
     const cam = this.cameras.main;
     const fast = Phaser.Math.Clamp(this.car.speed / 30, 0, 1);

@@ -9,6 +9,12 @@ import {
 } from '../data/career.js';
 import { BARNS } from '../data/barns.js';
 import { CAR_SETUPS_KEY, clearCarSetups } from '../data/carSetups.js';
+import { loadActiveMap, setActiveMapId, activeMapId } from '../data/activeMap.js';
+
+const WORLDS = [
+  { id: 'countryside', label: 'POLISH COUNTRYSIDE' },
+  { id: 'europe', label: 'EUROPE' },
+];
 
 const W = 1280;
 
@@ -51,7 +57,17 @@ export class MenuScene extends Phaser.Scene {
       primary: last === 'career', reset: true,
     });
 
-    text(this, W / 2, 648, '← → SELECT  ·  ENTER LOAD  ·  R RESET CAREER', {
+    // World choice sits below the save cards: both saves can drive either map.
+    text(this, W / 2, 582, 'WORLD', {
+      size: SIZE.xs, color: COLOR.muted.css,
+    }).setOrigin(0.5);
+    this.worldButtons = WORLDS.map((w, i) => button(
+      this, W / 2 - 190 + i * 200, 604, 180, 34, w.label,
+      () => this.selectWorld(i), { size: SIZE.tiny },
+    ));
+    this.worldIndex = Math.max(0, WORLDS.findIndex((w) => w.id === loadActiveMap()));
+
+    text(this, W / 2, 662, '← → SAVE  ·  1/2 WORLD  ·  ENTER LOAD  ·  R RESET CAREER', {
       size: SIZE.xs, color: COLOR.muted.css,
     }).setOrigin(0.5);
 
@@ -63,6 +79,19 @@ export class MenuScene extends Phaser.Scene {
     this.input.keyboard.on('keydown-RIGHT', () => this.select(1));
     this.input.keyboard.on('keydown-ENTER', () => this.loadSave(this.selected === 1 ? 'career' : 'sandbox'));
     this.input.keyboard.on('keydown-R', () => this.resetCareer());
+    this.input.keyboard.on('keydown-ONE', () => this.selectWorld(0));
+    this.input.keyboard.on('keydown-TWO', () => this.selectWorld(1));
+    this.refreshWorld();
+  }
+
+  selectWorld(index) {
+    this.worldIndex = index;
+    setActiveMapId(WORLDS[index].id);
+    this.refreshWorld();
+  }
+
+  refreshWorld() {
+    this.worldButtons.forEach((b, i) => b.setSelected(i === this.worldIndex));
   }
 
   makeCard({ id, x, title, subtitle, stats, primary, reset }) {
@@ -110,6 +139,9 @@ export class MenuScene extends Phaser.Scene {
 
   loadSave(id) {
     const mode = saveMode(id);
+    const world = WORLDS[this.worldIndex]?.id ?? activeMapId();
+    setActiveMapId(world);
+    this.registry.set('od.map', world);
     this.registry.set('od.mode', mode);
     this.registry.set('od.profile', loadProfile());
     // Per-car setups are scoped to one car AND one save; start this session

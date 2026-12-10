@@ -11,6 +11,7 @@
     "tracked": "node test/tracked.mjs",
     "halftrack": "node test/halftrack.mjs",
     "world": "node test/world.mjs",
+    "europe": "node test/europe.mjs",
     "airfield": "node test/airfield.mjs",
     "port": "node test/port.mjs",
     "port:stress": "node test/port-stress.mjs",
