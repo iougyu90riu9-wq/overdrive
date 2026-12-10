@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overdrive Europe Editor</title>
+  <style>
+    :root { color-scheme:dark; --bg:#0b0e13; --panel:#121722; --panel2:#171f2b; --line:#2a3444; --text:#d8dee9; --muted:#8b97a8; --accent:#8fd3a6; --warn:#ffd166; --error:#ff7b72; --blue:#9ccfd8; font-family:Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif; }
+    * { box-sizing:border-box; } html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--text); }
+    button,input,select,textarea { font:inherit; } button,input,select,textarea { border:1px solid var(--line); background:#0e131c; color:var(--text); border-radius:6px; }
+    button { background:var(--panel2); padding:7px 9px; cursor:pointer; min-height:32px; } button:hover { border-color:var(--accent); } button:disabled { opacity:.45; cursor:not-allowed; } button.primary { background:#254437; }
+    input,select { padding:5px 7px; width:100%; } textarea { width:100%; resize:none; padding:8px; font-family:ui-monospace,Consolas,monospace; font-size:11px; }
+    label { display:block; color:var(--muted); font-size:11px; margin-bottom:4px; } .field { margin-bottom:8px; } .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:7px; } .row { display:flex; gap:7px; } .row > * { flex:1; }
+    .app { height:100%; display:grid; grid-template-rows:auto 1fr; } header { padding:10px 14px; background:var(--panel); border-bottom:1px solid var(--line); display:flex; justify-content:space-between; align-items:center; }
+    h1 { margin:0; font-size:17px; } .sub { color:var(--muted); font-size:11px; margin-top:3px; } .pill { color:var(--muted); font-size:11px; border:1px solid var(--line); padding:4px 8px; border-radius:999px; }
+    main { min-height:0; display:grid; grid-template-columns:340px 1fr; } aside { background:var(--panel); border-right:1px solid var(--line); overflow:auto; padding:10px; }
+    section { border:1px solid var(--line); border-radius:8px; padding:9px; margin-bottom:10px; background:rgba(255,255,255,.018); } h2 { margin:0 0 8px; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.07em; }
+    .modes { display:grid; grid-template-columns:1fr 1fr; gap:6px; } .modes button.active { border-color:var(--accent); color:var(--accent); background:#20352b; }
+    .check { display:flex; align-items:center; gap:7px; color:var(--muted); font-size:11px; margin:4px 0; } .check input { width:auto; } .hint { color:var(--muted); font-size:11px; line-height:1.4; }
+    #messages { white-space:pre-wrap; color:var(--accent); font:11px/1.45 ui-monospace,Consolas,monospace; margin:0; max-height:160px; overflow:auto; } #messages.error { color:var(--error); }
+    .canvas-wrap { position:relative; min-width:0; min-height:0; } canvas { width:100%; height:100%; display:block; cursor:crosshair; touch-action:none; } canvas.panning { cursor:grabbing; }
+    .hud { position:absolute; left:10px; bottom:10px; right:10px; display:flex; justify-content:space-between; gap:10px; color:var(--muted); font-size:11px; pointer-events:none; } .hud span { background:rgba(11,14,19,.82); border:1px solid var(--line); border-radius:5px; padding:4px 7px; }
+    #json-panel { position:absolute; top:10px; right:10px; bottom:10px; width:min(650px,calc(100% - 20px)); background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:9px; z-index:4; display:flex; flex-direction:column; gap:8px; } #json-panel.hidden { display:none; } #json-output { flex:1; }
+    kbd { background:#0e131c; border:1px solid var(--line); border-radius:4px; padding:1px 4px; font-size:10px; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <header><div><h1>Overdrive Europe Editor</h1><div class="sub">Shorelines · cities · roads · scenery · runtime rebuild · world metres</div></div><span class="pill">Countryside unaffected</span></header>
+  <main>
+    <aside>
+      <section>
+        <h2>Mode</h2>
+        <div class="modes">
+          <button data-mode="shoreline" class="active">Shorelines</button>
+          <button data-mode="city">Cities</button>
+          <button data-mode="road">Roads</button>
+          <button data-mode="scenery">Scenery</button>
+        </div>
+        <div class="field" style="margin-top:8px"><label for="scenery-type">Scenery type</label><select id="scenery-type"><option value="buildings">Buildings</option><option value="trees">Trees</option><option value="fields">Fields</option></select></div>
+      </section>
+
+      <section>
+        <h2>Actions</h2>
+        <div class="grid2">
+          <button id="undo">Undo</button><button id="redo">Redo</button>
+          <button id="add" class="primary">Add</button><button id="remove">Remove</button>
+          <button id="add-point">Add point</button><button id="remove-point">Remove point</button>
+          <button id="fit">Fit</button><button id="show-json">JSON</button>
+          <button id="import">Import…</button><button id="export" class="primary">Export</button>
+          <button id="copy">Copy JSON</button><button id="apply" class="primary">Apply + restart</button>
+        </div>
+        <input id="file" type="file" accept=".json,application/json" hidden />
+        <div class="row" style="margin-top:7px"><button id="reset">Reload current map</button></div>
+      </section>
+
+      <section><h2>Layers</h2>
+        <label class="check"><input type="checkbox" id="layer-shorelines" checked /> Shorelines</label>
+        <label class="check"><input type="checkbox" id="layer-cities" checked /> Cities</label>
+        <label class="check"><input type="checkbox" id="layer-roads" checked /> Roads</label>
+        <label class="check"><input type="checkbox" id="layer-scenery" checked /> Scenery</label>
+      </section>
+
+      <section><h2>Selection</h2><div id="inspector"><p class="hint">Select something.</p></div></section>
+
+      <section><h2>Validation</h2><pre id="messages">Checking…</pre></section>
+      <section><h2>Usage</h2><p class="hint"><kbd>Drag</kbd> move · <kbd>Shift</kbd>+drag pan · wheel zoom · <kbd>A</kbd> add · <kbd>Delete</kbd> remove · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undo · <kbd>F</kbd> fit. Add point applies to shoreline/road selection. <b>Apply + restart</b> rebuilds roads/collision/scenery and recreates rendering in this page; a separate game tab needs the generated console commands.</p></section>
+      <section><h2>Generated console commands</h2><textarea id="apply-command" readonly style="height:130px" spellcheck="false"></textarea></section>
+    </aside>
+    <div class="canvas-wrap"><canvas id="canvas"></canvas><div class="hud"><span id="cursor">0, 0</span><span id="counts">…</span></div>
+      <div id="json-panel" class="hidden"><button id="close-json">Close</button><textarea id="json-output" readonly spellcheck="false"></textarea></div>
+    </div>
+  </main>
+</div>
+<script type="module" src="src/europeEditorApp.js"></script>
+</body>
+</html>

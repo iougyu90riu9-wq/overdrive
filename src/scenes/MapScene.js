@@ -332,6 +332,7 @@ export class MapScene extends Phaser.Scene {
         if (c.tier === 2) continue;
         const x = this.px(c.x), y = this.py(c.y);
         g.fillStyle(c.tier === 0 ? 0xf0e0b0 : 0xcbbd94, 1);
+        // Cities are marks only; the generated road network is separate.
         g.fillCircle(x, y, c.tier === 0 ? 2.6 : 1.8);
         if (c.tier === 0 && MAJOR_CITIES.has(c.name)) this.label(x + 4, y - 3, c.name, {
           size: SIZE.tiny, color: '#e8e2cd', stroke: '#0b0f13', strokeWidth: 2,

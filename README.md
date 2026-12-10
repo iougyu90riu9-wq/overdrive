@@ -21,12 +21,11 @@ The starting menu has a **WORLD** choice under the save cards:
 
 - **POLISH COUNTRYSIDE** — the original open world (2.9 × 2.25 km).
 - **EUROPE** — a second, drivable map of the whole continent at **100 × 60 km**,
-  with detailed Natural Earth country outlines, 876 cities and the real
-  E-road network (58,000 road segments from 1:10m data). Every capital +
-  major town has real OpenStreetMap local-street shapes rescaled into its
-  centre, a closed loop, AI traffic on the rings, and a service plaza near
-  Paris keeps all six desks working. Press `1` / `2` on the menu to switch, or
-  click a world button; the choice is remembered for the next session.
+  with detailed Natural Earth country outlines, 876 cities as simple marks,
+  and the real E-road network (51,000 road segments from 1:10m data). No
+  synthetic in-town roads. A service plaza near Paris keeps all six desks
+  working. Press `1` / `2` on the menu to switch, or click a world button;
+  the choice is remembered for the next session.
   The atlas has `0`–`5` region zooms (all Europe, west, central, east,
   Scandinavia, Mediterranean) plus free zoom/pan on both worlds: mouse wheel,
   dragging, `+` / `-`, `R`.
@@ -34,11 +33,8 @@ The starting menu has a **WORLD** choice under the save cards:
 Map art is still procedural — no image assets. The Europe data is generated:
 `node docs/europe-data-gen.mjs` builds country outlines and cities into
 `src/data/europeGeo.js`, `node docs/europe-roads-gen.mjs` builds the real
-E-road / major-highway network into `src/data/europeRoads.js`, and
-`node docs/europe-city-osm-gen.mjs` builds per-city street layouts from
-OpenStreetMap into `src/data/europeCityStreets.js`. Natural Earth data is
-public domain; OpenStreetMap data is © OpenStreetMap contributors, ODbL.
-The game never fetches anything at runtime.
+E-road / major-highway network into `src/data/europeRoads.js`. Natural Earth
+data is public domain. The game never fetches anything at runtime.
 Validate it headlessly with `node test/europe.mjs` (`npm run europe`). See
 `docs/europe.md` for the projection and data layout.
 
@@ -401,6 +397,7 @@ Validate it headlessly with `node test/europe.mjs` (`npm run europe`). See
 | `C` | push the choke in (cold engine only; on foot: cycle torso color) |
 | `V` (on foot) | cycle legs color |
 | `SHIFT` (on foot) | sprint (~22 km/h instead of ~12) |
+| BACKTICK | open / close the developer console (see [Developer console](#developer-console)) |
 | `ESC` | pause menu (resume, restart run, traffic/FPS toggles, volume, back to studio or main menu) |
 
 On foot the same `WASD` keys walk in eight directions (no gearbox, engine or
@@ -564,6 +561,40 @@ tow rope headlessly.
   load at a time, and the extra rolling mass is felt at the throttle.
 
 `window.game` is exposed as a debug hook (scene access from the console).
+
+### Developer console
+
+Press **Backtick** (`` ` ``) in-game to open the **developer console**; press
+Backtick or `ESC` to close. Type `help`. Built-ins: `help`, `clear`, `echo`,
+`history`. Game commands: `pos`, `teleport <x> <y> [heading-deg]` (`tp`),
+`speed [kmh]`, `reset`, `autopilot`, `hour`, `daynight`, `weather`, `traffic`,
+`money`, `fps`, `scenes`, `js`. Command history (Up/Down), Tab completion and
+quoted arguments are supported; while it's open the game keyboard is suspended.
+`window.devConsole` exposes the console; register custom commands with
+`window.devConsole.register(name, { run(args, ctx) { ... } })`. See
+[docs/developer-console.md](docs/developer-console.md).
+
+### Visual map editor
+
+Open `/map-editor.html` on the local server. A standalone canvas editor creates
+and edits closed Catmull-Rom circuit tracks: drag/insert/remove control points,
+pan/zoom, snap, undo/redo, validation, local save, JSON import/export, track
+width/name. See [docs/map-editor.md](docs/map-editor.md).
+
+Exported JSON can be registered at runtime with `registerTrack(def)` from
+`src/data/track.js` (also `window.registerTrack`; `js registerTrack(...)` in the
+developer console), then start `Drive` with `{ trackId: def.id }`. In-game map
+editor scene is not added; this is a separate app. `npm run map-editor` runs
+its tests; `npm run serve` serves it.
+
+### Europe map editor
+
+Open `/europe-editor.html`. Full Europe base-map patching + visual editing for
+**shorelines + cities, roads, scenery**. Includes source snapshot format,
+validation, undo/redo, pan/zoom, selection, JSON import/export,
+`applyEuropeSource()`, derived road + collision rebuild, rendered scene restart.
+See [docs/europe-editor.md](docs/europe-editor.md). `npm run europe-editor`
+runs tests.
 
 ## Roadmap
 

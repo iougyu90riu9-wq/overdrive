@@ -205,6 +205,44 @@ export function buildTrack(id = 'ring') {
 
 export const TRACK_IDS = Object.keys(TRACK_DEFS);
 
+// Register a custom closed-circuit track definition at runtime. `control`
+// points are Catmull-Rom control vertices in world metres, exactly the format
+// emitted by map-editor.html. `id` must not shadow an existing track unless
+// `replace` is true. Custom tracks can then use buildTrack(id) or an event
+// whose `track` field is `id`; rendering uses `drawRing` as usual.
+export function registerTrack(def, { replace = false } = {}) {
+  if (!def || typeof def !== 'object') throw new Error('track definition must be an object');
+  const id = String(def.id ?? '').trim();
+  if (!/^[a-z0-9-]+$/.test(id)) throw new Error('track id must contain only lowercase letters, digits and hyphens');
+  if (!replace && TRACK_DEFS[id]) throw new Error(`track already registered: ${id}`);
+  if (!Array.isArray(def.control) || def.control.length < 3) throw new Error('track needs at least three control points');
+  const control = def.control.map((p) => {
+    if (!Array.isArray(p) || p.length < 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) {
+      throw new Error('control points must be [x, y] with finite numbers');
+    }
+    return [p[0], p[1]];
+  });
+  // Reject duplicated adjacent points; smoothControl would emit zero-length
+  // segments and checkpoint placement assumes real segments.
+  for (let i = 0; i < control.length; i++) {
+    const a = control[i], b = control[(i + 1) % control.length];
+    if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.05) throw new Error('control points contain duplicates');
+  }
+  const width = def.width === undefined ? TRACK_WIDTH : Number(def.width);
+  if (!Number.isFinite(width) || width <= 0) throw new Error('track width must be a positive number');
+  const name = String(def.name ?? id).trim() || id;
+  TRACK_DEFS[id] = {
+    id, name, width, control,
+    drawRing: def.drawRing === undefined ? false : def.drawRing !== false,
+  };
+  cache.delete(id);
+  if (!TRACK_IDS.includes(id)) TRACK_IDS.push(id);
+  return id;
+}
+
+// No unregister helper: this is a developer tool; custom tracks live for the
+// lifetime of the page and `registerTrack(..., { replace: true })` can replace.
+
 // Signed position relative to the start/finish line. `along` is the distance
 // past the line in the racing direction; `across` is the distance along it.
 // A sign change in `along` while `across` is small means the line was crossed.

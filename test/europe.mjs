@@ -40,10 +40,10 @@ check(CITIES.every((c) => c.x >= WORLD.minX && c.x <= WORLD.maxX
 
 check(ROAD_SEGMENTS.length > 500, 'road network is substantial');
 check(FEATURE_ROADS.some((r) => r.kind === 'motorway'), 'real E-road motorways exist');
-check(FEATURE_ROADS.some((r) => r.kind === 'city'), 'city street networks exist');
+check(!FEATURE_ROADS.some((r) => r.kind === 'city'), 'no synthetic per-city road networks');
 check(ROAD_SEGMENTS.every((s) => s.len > 0 && s.width > 0), 'segments are usable');
-check(FEATURE_ROADS.some((r) => r.id === 'city-LIVERPOOL-0' || r.id.startsWith('city-LIVERPOOL-')),
-  'major (tier-1) towns get per-city OSM streets, not just capitals');
+check(!FEATURE_ROADS.some((r) => r.id.startsWith('city-LIVERPOOL-') || r.id === 'ring-LIVERPOOL'),
+  'major towns are marks only, not ring roads + streets');
 // Real Paris landmarks inside the symbolic city patch.
 {
   const pw = buildWorld();

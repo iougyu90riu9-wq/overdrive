@@ -4,7 +4,7 @@
 // Natural Earth public-domain data (see docs/europe-data-gen.mjs); everything
 // here is plain data + queries so it can be validated headlessly in Node.
 //
-// Scale: lon -25..45 E and lat 34..72 N map onto 4.0 x 2.4 km of game space,
+// Scale: lon -25..45 E and lat 34..72 N map onto 100 x 60 km of game space,
 // so a fast hatch can cross the continent in a couple of minutes.
 import { buildTrack } from './track.js';
 import { SURFACES as BASE_SURFACES } from './world.js';
@@ -41,15 +41,6 @@ function mulberry32(seed) {
   };
 }
 
-function circlePts(cx, cy, r, steps = 12) {
-  const out = [];
-  for (let i = 0; i < steps; i++) {
-    const a = (i / steps) * Math.PI * 2;
-    out.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-  }
-  return out;
-}
-
 export function pointInPoly(x, y, pts) {
   let inside = false;
   for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
@@ -80,49 +71,21 @@ const ROAD_COLORS = {
 };
 
 // The E-road network and major highways come straight from Natural Earth;
-// they are not invented city-to-city lines. Capitals get an inner street
-// network: real OpenStreetMap local-street shapes, simplified and rescaled
-// into the symbolic city patch (docs/europe-city-osm-gen.mjs), falling back
-// to a ring + two streets in any city without generated data.
-export const FEATURE_ROADS = [...REAL_ROADS];
-const cityStreetsByCity = new Map();
-for (const s of CITY_STREETS) {
-  let list = cityStreetsByCity.get(s.city);
-  if (!list) cityStreetsByCity.set(s.city, list = []);
-  list.push(s);
+// they are not invented city-to-city lines. Cities are marks only; no invented
+// per-city rings/streets are added.
+export const FEATURE_ROADS = [];
+export const E_ROAD_LABELS = [];
+
+// Rebuildable generated road layer. Cities are marks only; the road network is
+// the real continental network. FEATURE_ROADS + ROAD_SEGMENTS + spatial index
+// are derived; CITIES are source points rendered separately.
+function rebuildFeatureRoads() {
+  FEATURE_ROADS.splice(0, FEATURE_ROADS.length, ...REAL_ROADS);
+  const eRoadLabels = [...new Set(REAL_ROADS
+    .map((r) => r.label).filter((l) => /^E\d/.test(l)))];
+  E_ROAD_LABELS.splice(0, E_ROAD_LABELS.length, ...eRoadLabels);
 }
-for (const c of CITIES) {
-  if (c.tier > 1) continue;
-  const real = cityStreetsByCity.get(c.name);
-  if (real && real.length >= 3) {
-    FEATURE_ROADS.push(...real.map((s, i) => ({
-      id: `city-${c.name}-${i}`, kind: 'city', surface: 'road',
-      width: s.width ?? 4, name: s.name, pts: s.pts,
-    })));
-    // Keep one closed loop so traffic has something to circulate inside.
-    FEATURE_ROADS.push({
-      id: 'ring-' + c.name, kind: 'city', surface: 'road', width: 6,
-      pts: circlePts(c.x, c.y, 18, 12),
-    });
-    continue;
-  }
-  FEATURE_ROADS.push({
-    id: 'ring-' + c.name, kind: 'city', surface: 'road', width: 7.5,
-    pts: circlePts(c.x, c.y, 20, 12),
-  });
-  // Two short streets across the ring make the centre drivable rather than a
-  // giant empty roundabout.
-  FEATURE_ROADS.push({
-    id: 'cross-h-' + c.name, kind: 'city', surface: 'road', width: 7.5,
-    pts: [[c.x - 22, c.y], [c.x, c.y], [c.x + 22, c.y]],
-  });
-  FEATURE_ROADS.push({
-    id: 'cross-v-' + c.name, kind: 'city', surface: 'road', width: 7.5,
-    pts: [[c.x, c.y - 22], [c.x, c.y], [c.x, c.y + 22]],
-  });
-}
-export const E_ROAD_LABELS = [...new Set(REAL_ROADS
-  .map((r) => r.label).filter((l) => /^E\d/.test(l)))];
+rebuildFeatureRoads();
 
 export const ROADS = []; // no axis-aligned grid; every road is a polyline
 
@@ -144,7 +107,7 @@ function makeSegments() {
   return out;
 }
 
-export const ROAD_SEGMENTS = makeSegments();
+export const ROAD_SEGMENTS = [];
 export const JUNCTIONS = []; // O(n²) intersection pass is pointless at this scale
 export const ROUNDABOUTS = [];
 export { ROAD_COLORS };
@@ -153,20 +116,39 @@ export { ROAD_COLORS };
 // nearby segments only, not scan the whole network 8 times per physics frame.
 const SEG_CELL = 1000; // m
 const segGrid = new Map();
-for (const s of ROAD_SEGMENTS) {
-  const x0 = Math.floor(Math.min(s.x1, s.x2) / SEG_CELL);
-  const x1 = Math.floor(Math.max(s.x1, s.x2) / SEG_CELL);
-  const y0 = Math.floor(Math.min(s.y1, s.y2) / SEG_CELL);
-  const y1 = Math.floor(Math.max(s.y1, s.y2) / SEG_CELL);
-  for (let cx = x0; cx <= x1; cx++) {
-    for (let cy = y0; cy <= y1; cy++) {
-      const key = cx + ',' + cy;
-      let bucket = segGrid.get(key);
-      if (!bucket) segGrid.set(key, bucket = []);
-      bucket.push(s);
+
+function rebuildSegments() {
+  ROAD_SEGMENTS.splice(0, ROAD_SEGMENTS.length, ...makeSegments());
+  segGrid.clear();
+  for (const s of ROAD_SEGMENTS) {
+    const x0 = Math.floor(Math.min(s.x1, s.x2) / SEG_CELL);
+    const x1 = Math.floor(Math.max(s.x1, s.x2) / SEG_CELL);
+    const y0 = Math.floor(Math.min(s.y1, s.y2) / SEG_CELL);
+    const y1 = Math.floor(Math.max(s.y1, s.y2) / SEG_CELL);
+    for (let cx = x0; cx <= x1; cx++) {
+      for (let cy = y0; cy <= y1; cy++) {
+        const key = cx + ',' + cy;
+        let bucket = segGrid.get(key);
+        if (!bucket) segGrid.set(key, bucket = []);
+        bucket.push(s);
+      }
     }
   }
 }
+
+export function rebuildRoadNetwork() {
+  rebuildFeatureRoads();
+  rebuildSegments();
+  if (cached) {
+    cached.grid.features = FEATURE_ROADS;
+    cached.grid.segments = ROAD_SEGMENTS;
+    cached.grid.roads = ROADS;
+    cached.grid.junctions = JUNCTIONS;
+    cached.grid.roundabouts = ROUNDABOUTS;
+  }
+  return { roads: REAL_ROADS.length, featureRoads: FEATURE_ROADS.length, segments: ROAD_SEGMENTS.length };
+}
+rebuildSegments();
 
 export function segmentsInBox(minX, minY, maxX, maxY) {
   const out = [], seen = new Set();
@@ -374,6 +356,11 @@ export function zoneAt(world, x, y) {
 // every building and tree in the 100 km world.
 const COLL_CELL = 500;
 let collGrid = null;
+
+export function rebuildEuropeCollision(world = cached) {
+  if (world) buildCollGrid(world);
+  return world;
+}
 
 function buildCollGrid(world) {
   collGrid = new Map();

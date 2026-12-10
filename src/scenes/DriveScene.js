@@ -5,12 +5,12 @@ import { paintedKey, paintPartKey, humieKey, trafficLightKey } from '../paint.js
 import { HUMIE_PRESETS, resolveHumieColor, nextHumieColor, humieColorName } from '../data/humie.js';
 import { buildWorld as buildWorldGrid, CHUNK, ROAD_SEGMENTS, ROUNDABOUTS, JUNCTIONS, ROAD_COLORS, LAKE, WORLD, VILLAGE, ROAD_WIDTH, collidersNear, surfaceAt, zoneAt, roadGap, nearestRoadPose, buildTrack, startLineOffset, PPM, PLACES, placeNear, placeById, poseAt, setActiveMap, segmentsInBox } from '../world.js';
 import { isEuropeMap } from '../data/activeMap.js';
-import { COUNTRIES, CITIES, MAP_INFO } from '../data/europe.js';
+import { COUNTRIES, CITIES, MAP_INFO, REAL_ROADS } from '../data/europe.js';
 import { CarPhysics } from '../physics/CarPhysics.js';
 import { TrackedPhysics } from '../physics/TrackedPhysics.js';
 import { HalfTrackPhysics } from '../physics/HalfTrackPhysics.js';
 import { Autopilot } from '../physics/Autopilot.js';
-import { TrafficSystem, makePath, circleLoop } from '../physics/Traffic.js';
+import { TrafficSystem, makePath } from '../physics/Traffic.js';
 import { capsuleContact, impulseShares } from '../physics/contact.js';
 import { Walker, WALK, carGap, carContact } from '../physics/Walker.js';
 import { EngineSound } from '../audio/EngineSound.js';
@@ -21,6 +21,7 @@ import { CrashSound } from '../audio/CrashSound.js';
 import { NitroSound } from '../audio/NitroSound.js';
 import { distanceGain } from '../audio/distance.js';
 import { edgeMarkers, formatDistance, clipSegment as clipWorldSegment } from '../ui/minimap.js';
+import { devConsole } from '../DevConsole.js';
 import { countsAsLap, nearestOnTrack } from '../data/track.js';
 import {
   eventById, rateResult, awardEvent, awardJob, saveProfile as saveCareerProfile,
@@ -231,6 +232,8 @@ export class DriveScene extends Phaser.Scene {
     // same drive without an event id is ordinary free roam.
     this.eventId = data.event ?? null;
     this.event = this.eventId ? eventById(this.eventId) : null;
+    // Custom/free-roam track selection. Career events use their own `track`.
+    this.trackId = data.trackId ?? data.track ?? null;
     this.eventLaps = 0;
     this.eventBest = null;
     this.eventDone = false;
@@ -318,7 +321,7 @@ export class DriveScene extends Phaser.Scene {
 
   create() {
     this.world = buildWorldGrid();
-    this.track = buildTrack(this.event?.track ?? 'ring');
+    this.track = buildTrack(this.event?.track ?? this.trackId ?? 'ring');
     this.euMap = isEuropeMap();
     // The world clock carries between drives through the registry; a fresh
     // save starts mid-morning. Headlights follow the ambient light unless the
@@ -653,6 +656,7 @@ export class DriveScene extends Phaser.Scene {
     for (const c of CITIES) {
       if (c.x < view.minX || c.x > view.maxX || c.y < view.minY || c.y > view.maxY) continue;
       g.fillStyle(c.tier === 0 ? 0xf0e0b0 : 0xd8cba4, 0.95);
+      // Cities are marks only: no synthetic in-town roads or landmass patches.
       g.fillCircle(c.x * S, c.y * S, c.tier === 0 ? 6 : 4);
     }
   }
@@ -1909,7 +1913,8 @@ export class DriveScene extends Phaser.Scene {
   treeTextureKey(t) {
     const tone = t.tone ?? 0x3d5730;
     const seed = (Math.round(t.x * 10) ^ (Math.round(t.y * 10) * 131)) | 0;
-    const conifer = hash01(seed, 1) < 0.28 ? 1 : 0;
+    const conifer = t.kind === 'conifer' ? 1 : t.kind === 'broad' ? 0
+      : hash01(seed, 1) < 0.28 ? 1 : 0;
     const fruit = t.tone ? 0 : 1;
     return `tree:${tone}:${conifer}:${fruit}:${Math.abs(seed) % 4}`;
   }
@@ -2014,9 +2019,10 @@ export class DriveScene extends Phaser.Scene {
         }
         const trees = [];
         for (const t of this.world.grid.trees) {
-          if (!near(t.x, t.y, t.r)) continue;
+          const r = t.r ?? 1;
+          if (!near(t.x, t.y, r)) continue;
           trees.push(this.add.image(t.x * S, t.y * S, this.treeTextureKey(t))
-            .setDepth(1).setScale(t.r * S / TREE_R));
+            .setDepth(1).setScale(r * S / TREE_R));
         }
         for (const h of this.world.grid.haybales) {
           if (!near(h.x, h.y, h.r)) continue;
@@ -2354,17 +2360,31 @@ export class DriveScene extends Phaser.Scene {
   // generation: the paint and light variants are baked once per model/color at
   // scene start and the sprites are simply posed each frame.
   drawTrafficSprites() {
-    // Europe's traffic circulates the real city rings instead of the
-    // countryside's fixed grid loops. A small fleet is enough for company.
-    const paths = this.euMap
-      ? CITIES.filter((c) => c.tier === 0).slice(0, 10).map((c) => {
-        const r = 20;
-        return makePath(circleLoop(c.x, c.y, r, 24), {
-          id: 'city-' + c.name, lane: 1, cruise: 12, maxSpeed: 16, latAccel: 6,
+    // Europe has no synthetic in-city roads. Traffic instead circulates real
+    // closed loops found in the actual road network (motorway rings, trunk
+    // loops); no invented circles through grass.
+    let paths;
+    if (this.euMap) {
+      const kindRank = { motorway: 0, trunk: 1, road: 2 };
+      const loops = REAL_ROADS
+        .filter((r) => r.pts.length >= 8)
+        .map((r) => {
+          const a = r.pts[0], b = r.pts[r.pts.length - 1];
+          return { r, gap: Math.hypot(a[0] - b[0], a[1] - b[1]) };
+        })
+        .filter((x) => x.gap < 60)
+        .sort((a, b) => (kindRank[a.r.kind] ?? 3) - (kindRank[b.r.kind] ?? 3)
+          || b.r.pts.length - a.r.pts.length)
+        .slice(0, 12);
+      paths = loops.map(({ r, gap }, i) => {
+        const pts = gap < 1 ? r.pts.slice(0, -1) : r.pts;
+        return makePath(pts, {
+          id: `road-${i}-${r.id}`, lane: 1, cruise: 14, maxSpeed: 18, latAccel: 5,
         });
-      })
-      : undefined;
-    this.traffic = new TrafficSystem(paths ? { paths } : {});
+      });
+    }
+    this.traffic = new TrafficSystem(this.euMap
+      ? { paths, count: Math.min(8, paths.length) } : {});
     this.traffic.reset(this.car);
     // Reused by the per-frame proximity and on-screen budget queries.
     this._collisionBuf = [];
@@ -2794,6 +2814,8 @@ export class DriveScene extends Phaser.Scene {
   }
 
   walkInput() {
+    // Developer console owns the keyboard while it is open.
+    if (devConsole.isOpen) return { x: 0, y: 0, sprint: false };
     const k = this.keys;
     return {
       x: ((k.D.isDown || k.RIGHT.isDown) ? 1 : 0) - ((k.A.isDown || k.LEFT.isDown) ? 1 : 0),
@@ -4919,6 +4941,8 @@ export class DriveScene extends Phaser.Scene {
   }
 
   readInput() {
+    // Developer console owns the keyboard while it is open.
+    if (devConsole.isOpen) return { throttle: 0, brake: 0, steer: 0, handbrake: false, nitro: false };
     const k = this.keys;
     return {
       throttle: (k.W.isDown || k.UP.isDown) ? 1 : 0,
@@ -4927,6 +4951,25 @@ export class DriveScene extends Phaser.Scene {
       handbrake: k.SPACE.isDown,
       nitro: k.N.isDown,
     };
+  }
+
+  // Developer-console teleport: drop the car at an exact pose (not snapped to
+  // the road) and make sure swept checks don't treat the jump as a hit.
+  teleport(x, y, heading = this.car.heading) {
+    if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(heading)) {
+      throw new Error('teleport needs finite x, y and heading');
+    }
+    this.car.reset({ x, y, heading });
+    this.settleOnGround();
+    this._prevCarX = this.car.x; // a teleport must not register as a swept hit
+    this._prevCarY = this.car.y;
+    this._prevHeading = this.car.heading;
+    this._trafficContact = false;
+    this._trafficGrade = -1;
+    this.lapActive = false;
+    this.nextCp = 1;
+    this.startSide = null; // teleport: don't treat the jump as a line crossing
+    return { x: this.car.x, y: this.car.y, heading: this.car.heading };
   }
 
   reset() {
