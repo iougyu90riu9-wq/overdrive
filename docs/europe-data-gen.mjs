@@ -75,6 +75,7 @@ const slug = (s) => s.toUpperCase()
   .replace(/^-|-$/g, '');
 
 const countries = [];
+const countryColors = new Map(); // one palette colour per country name
 const countryJson = await fetch(COUNTRIES_URL).then((r) => r.json());
 for (const f of countryJson.features) {
   const p = f.properties;
@@ -83,20 +84,35 @@ for (const f of countryJson.features) {
     && !['Turkey', 'Russia', 'Cyprus'].includes(p.ADMIN)) continue;
   const polys = f.geometry.type === 'Polygon' ? [f.geometry.coordinates]
     : f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates : [];
-  let best = [], bestArea = 0;
+  // Keep every significant piece, not just the largest landmass: islands,
+  // exclaves and satellite land (Sardinia, Kaliningrad, Corsica, Sicily…)
+  // are real. Only slivers below ~0.02 square frame units are dropped.
+  const pieces = [];
   for (const poly of polys) {
     const clipped = clipBox(poly[0]);
+    if (clipped.length < 3) continue;
     const a = area(clipped);
-    if (a > bestArea) { bestArea = a; best = clipped; }
+    if (a < 0.02) continue;
+    pieces.push({ clipped, area: a });
   }
-  if (best.length < 3 || bestArea < 0.05) continue;
-  const pts = simplify(best, 160).map(proj);
-  const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
-  countries.push({
-    id: slug(p.ADMIN), name: p.ADMIN.toUpperCase(), color: PALETTE[countries.length % PALETTE.length],
-    bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
-    pts,
-  });
+  if (!pieces.length) continue;
+  pieces.sort((a, b) => b.area - a.area);
+  const name = p.ADMIN.toUpperCase();
+  // One palette colour per country, shared across its pieces.
+  let sharedColor = countryColors.get(name);
+  if (sharedColor == null) {
+    sharedColor = PALETTE[countryColors.size % PALETTE.length];
+    countryColors.set(name, sharedColor);
+  }
+  for (const piece of pieces) {
+    const pts = simplify(piece.clipped, 96).map(proj);
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    countries.push({
+      id: slug(p.ADMIN), name, color: sharedColor,
+      bounds: { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) },
+      pts,
+    });
+  }
 }
 countries.sort((a, b) => a.name.localeCompare(b.name));
 

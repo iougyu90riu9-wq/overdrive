@@ -21,7 +21,7 @@ The starting menu has a **WORLD** choice under the save cards:
 
 - **POLISH COUNTRYSIDE** — the original open world (2.9 × 2.25 km).
 - **EUROPE** — a second, drivable map of the whole continent at **100 × 60 km**,
-  with detailed Natural Earth country outlines, 877 cities and the real
+  with detailed Natural Earth country outlines, 876 cities and the real
   E-road network (58,000 road segments from 1:10m data). Every capital +
   major town has real OpenStreetMap local-street shapes rescaled into its
   centre, a closed loop, AI traffic on the rings, and a service plaza near

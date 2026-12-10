@@ -25,7 +25,9 @@ few minutes while the car stays a realistic size on an 11 m motorway.
 Natural Earth public-domain vector data:
 
 - `ne_50m_admin_0_countries.geojson` — detailed country outlines, clipped to the
-  projection rectangle and simplified to at most 160 vertices each.
+  projection rectangle, simplified per piece, and **every significant landmass
+  piece kept** (islands, exclaves like Kaliningrad, Sardinia, Corsica, Sicily);
+  tiny slivers are dropped. One palette colour per country.
 - `ne_10m_populated_places_simple.geojson` — 876 cities with at least 50,000
   inhabitants or a national capital, plus a few well-known missing cities.
 - `ne_10m_roads.geojson` — the real E-road network, major highways and trunk
